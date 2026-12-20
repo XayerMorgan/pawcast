@@ -100,12 +100,12 @@ export default async (req) => {
       return true;
     });
 
-    const nearby = stations.slice(0, 5);
+    const nearby = stations.slice(0, 6);
     const activeStation = requestedIcao
       ? (stations.find((s) => s.icao === requestedIcao) || nearby[0] || null)
       : (nearby[0] || null);
 
-    // Try D-ATIS for the requested/active ICAO first, then check nearby US K-airports in parallel
+    // Try D-ATIS for the requested/active ICAO first, then check nearby US K/P-airports in parallel
     let datisEntries = null;
     let datisStation = null;
 
@@ -115,7 +115,7 @@ export default async (req) => {
         datisStation = activeStation || { icao: requestedIcao, name: requestedIcao, distanceNm: null };
       }
     } else {
-      const candidates = nearby.filter((s) => /^K[A-Z]{3}$|^P[A-Z]{3}$/.test(s.icao)).slice(0, 4);
+      const candidates = stations.filter((s) => /^K[A-Z]{3}$|^P[A-Z]{3}$/.test(s.icao)).slice(0, 8);
       if (candidates.length > 0) {
         const checks = await Promise.all(
           candidates.map(async (st) => ({ st, datis: await fetchDatisForIcao(st.icao) }))
