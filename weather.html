@@ -64,7 +64,7 @@
             aria-expanded="false"
             aria-controls="search-results"
             aria-activedescendant=""
-            placeholder="Search city or postal code..."
+            placeholder="Search city or ZIP..."
             autocomplete="off"
           />
           <button id="clear-search-btn" class="hw-icon-btn clear-btn hidden" type="button" aria-label="Clear search text" title="Clear search">
@@ -935,39 +935,43 @@
           <input type="text" id="dog-breed" value="" placeholder="e.g. Golden Retriever · wears booties in snow" maxlength="80" />
         </div>
 
-        <div class="form-field">
-          <label for="dog-size">Size &amp; Weight</label>
-          <select id="dog-size">
-            <option value="small">Small / Toy (&lt; 20 lbs) — Gets cold faster</option>
-            <option value="medium" selected>Medium (20 – 50 lbs) — Standard comfort range</option>
-            <option value="large">Large / Giant (&gt; 50 lbs) — Warms up faster in heat</option>
-          </select>
+        <div class="form-grid-two">
+          <div class="form-field">
+            <label for="dog-size">Size &amp; Weight</label>
+            <select id="dog-size">
+              <option value="small">Small / Toy (&lt; 20 lbs) — Gets cold faster</option>
+              <option value="medium" selected>Medium (20 – 50 lbs) — Standard range</option>
+              <option value="large">Large / Giant (&gt; 50 lbs) — Warms up faster</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="dog-coat">Coat Type</label>
+            <select id="dog-coat">
+              <option value="short">Short / Single Coat</option>
+              <option value="double" selected>Thick / Double Coat</option>
+              <option value="hairless">Hairless / Very Thin Coat</option>
+              <option value="dark">Black / Dark Coat (Absorbs sun)</option>
+            </select>
+          </div>
         </div>
 
-        <div class="form-field">
-          <label for="dog-coat">Coat Type</label>
-          <select id="dog-coat">
-            <option value="short">Short / Single Coat</option>
-            <option value="double" selected>Thick / Double Coat (Husky, Shepherd, Golden, etc.)</option>
-            <option value="hairless">Hairless / Very Thin Coat (Sensitive to sun &amp; cold)</option>
-            <option value="dark">Black / Dark Coat (Absorbs more sun heat)</option>
-          </select>
-        </div>
+        <div class="form-grid-two">
+          <div class="form-field">
+            <label for="dog-snout">Snout Shape</label>
+            <select id="dog-snout">
+              <option value="normal" selected>Standard / Long Snout</option>
+              <option value="brachy">Flat-Faced / Brachycephalic</option>
+            </select>
+          </div>
 
-        <div class="form-field">
-          <label for="dog-snout">Snout Shape</label>
-          <select id="dog-snout">
-            <option value="normal" selected>Standard / Long Snout</option>
-            <option value="brachy">Flat-Faced / Brachycephalic (Bulldog, Pug, Frenchie — Sensitive to heat &amp; AQI)</option>
-          </select>
-        </div>
-
-        <div class="form-field">
-          <label for="dog-allergy">Pollen &amp; Environmental Allergies</label>
-          <select id="dog-allergy">
-            <option value="normal" selected>No Known Allergies</option>
-            <option value="sensitive">Allergy-Sensitive (Prone to itchy paws, ears, or skin)</option>
-          </select>
+          <div class="form-field">
+            <label for="dog-allergy">Pollen &amp; Environmental Allergies</label>
+            <select id="dog-allergy">
+              <option value="normal" selected>No Known Allergies</option>
+              <option value="sensitive">Allergy-Sensitive (Itchy paws/skin)</option>
+            </select>
+          </div>
         </div>
 
         <!-- Export / Import Backup & Save Actions -->

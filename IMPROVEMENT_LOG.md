@@ -65,6 +65,7 @@
 ## Playbook (Recursive Process Rules)
 - **Baseline rule:** Always inspect actual captured screenshots alongside automated audit text — visual inspection of `step_10_shot_1` immediately caught `"Shade / Grass Advised"` at 29°F, which text-only DOM checks missed.
 - **Pass 1 lesson (Improve the Improver):** Our first Pass 1 live verification failed because `sw.js` was Cache-First (`pawcast-shell-v7`), silently serving stale `app.js`/`styles.css` even on `?cb=` cache-busted URLs! **New rule:** Whenever testing a PWA with a Service Worker, verify the active SW cache strategy (Network-First for app shell) AND check that the browser actually received the new bundle before interpreting visual results.
+- **Pass 2 lesson (Improve the Improver):** Grouping 4 stacked form `<select>`s into 2-column `.form-grid-two` rows + a sticky footer eliminated modal overflow in 15 lines of markup/CSS, and replacing multi-row mobile chip wrapping with single-row horizontal scroll strips reclaimed 166.3 px of above-the-fold mobile space. **New rule:** Always measure mobile `<main>` Y-offset and modal action-button visibility numerically (`y + h <= viewportHeight`), not just visually.
 
 ---
 
@@ -111,3 +112,47 @@
 | 10. Wow | 7 | **7** | 0 | Signature Wow pass scheduled for Pass 3. |
 | **Average** | **6.6** | **7.1** | **+0.5** | |
 
+
+---
+
+## Pass 2: Mobile Above-the-Fold Rescue, Modal Ergonomics & Scroll-Spy Precision (2026-12-20)
+
+### Critique Summary (5 Seats)
+- **New user (Mobile 390×844):** Top chrome took 62% of viewport (`<main>` at `y = 526.8px`), pushing current temperature completely below the fold; `"Air & Pollen"` clipped mid-word; Dogs `⚙` orphaned onto row 4.
+- **Expert (Desktop 1280×900):** Dog Profile modal clipped `Delete`/`Save HTML`/`Export`/`Import` and hid `Save Dog`/`Cancel` below scroll fold; deleting a dog left the modal open over the `[Undo]` toast.
+- **Art director:** Sticky section nav active tab desynced on scroll; allergen `?` popovers (`z-index: 90`) slid underneath sticky nav (`z-index: 120`).
+
+### Changes Shipped
+1. **Mobile Above-the-Fold Rescue (`styles.css`, `weather.html`):**
+   - Converted mobile `Cities:` and `Dogs:` chip bars into sleek single-row horizontal scroll strips (`flex-wrap: nowrap; overflow-x: auto`) eliminating the 4-row vertical bloat and orphaned `⚙`.
+   - Compacted mobile header/sub-bar/nav spacing, added a smooth right-edge fade mask (`mask-image`) to `.station-quick-nav` as a horizontal scroll affordance, and tightened search placeholder to `"Search city or ZIP..."`.
+2. **Dog Profile Modal Ergonomics (`weather.html`, `styles.css`, `app.js`):**
+   - Arranged `Size`, `Coat`, `Snout`, and `Allergies` into two compact 2-column `.form-grid-two` rows and pinned `.dialog-footer-split` (`position: sticky; bottom: 0`).
+   - Updated `handleDeleteDog()` to auto-close the modal consistently with `Save Dog`, exposing the `"Removed ... [Undo]"` toast cleanly in the foreground.
+3. **Scroll-Spy, Popover Z-Index & Radar Tooltip (`app.js`, `styles.css`, `pawcast.html`):**
+   - Replaced `IntersectionObserver` scroll-spy with an rAF-throttled scroll-position tracker that accurately guarantees a single active tab (`Overview` at top, `Details` at bottom, active section in between).
+   - Raised `.help-popover` `z-index` from `90` → `180` (above `.station-quick-nav` `120`).
+   - Added explanatory tooltip on Radar `+` button at max Zoom 7 (`RainViewer tile limit`).
+   - Rebuilt portable `pawcast.html` (625.8 KB).
+
+### Verification Evidence
+- `node --check app.js` exit 0; `node tests/core.test.js` 12/12 PASS.
+- Browser verification (`localhost:8842/weather.html`, 0 console errors, 50/50 HTTP 200):
+  - **Mobile 390×844:** `<main>` Y-offset dropped **526.8 px → 360.5 px (-166.3 px)**; BOTH Walk Verdict (`y = 377.5px`) AND Hero temperature (`41°`, `y = 689.4px`, bottom `744.1px < 844px`) are fully visible above the fold; `Cities:` & `Dogs:` verified single-row; search placeholder unclipped.
+  - **Desktop 1280×900 Dog Modal:** All 6 footer buttons (`Delete`, `Save HTML`, `Export`, `Import`, `Cancel`, `Save Dog`) visible on a single row at `y = 727.9px` (bottom `763.9px <= 900px`) with zero scrolling; deleting `Scout` auto-closed the modal and displayed `"Removed Scout ... [Undo]"` in foreground.
+  - **Scroll-Spy:** Single active tab verified at bottom (`Details`) and top (`Overview`).
+
+### Scorecard After Pass 2
+| Dimension | Baseline | Pass 1 | Pass 2 | Delta (Run) | Evidence |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| 1. Core value | 7 | 8 | **8** | +1 | Accurate weather/pressure/cold-safety verified live. |
+| 2. User experience | 6 | 6 | **8** | +2 | Mobile `<main>` moved up 166px (temp & verdict above fold); Dog modal zero-scroll footer + auto-close undo; accurate scroll-spy. |
+| 3. Visual craft | 7 | 8 | **8** | +1 | Clean mobile single-row strips, right-edge nav fade, popover layering above sticky nav. |
+| 4. Sound and feedback | 5 | 5 | **5** | 0 | Audio playback UNVERIFIED (capped at 5). |
+| 5. Performance | 7 | 7 | **7** | 0 | 50/50 HTTP 200, 0 console errors, rAF-throttled scroll-spy. |
+| 6. Code health | 6 | 7 | **7** | +1 | 12/12 unit tests passing. |
+| 7. Reliability | 6 | 8 | **8** | +2 | Network-first SW + consistent modal delete/undo flow. |
+| 8. Accessibility | 7 | 7 | **8** | +1 | All modal controls in-viewport without clipping; Radar max-zoom tooltip; popover no longer clipped under nav. |
+| 9. Identity | 8 | 8 | **8** | 0 | Cohesive on both desktop and 390px mobile. |
+| 10. Wow | 7 | 7 | **7** | 0 | Next: Pass 3 Signature Wow + Cleanup! |
+| **Average** | **6.6** | **7.1** | **7.4** | **+0.8** | |

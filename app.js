@@ -616,26 +616,55 @@
   // ==========================================================================
   function initQuickNavScrollSpy() {
     const links = Array.from(document.querySelectorAll('.quick-nav-link'));
-    if (!links.length || !('IntersectionObserver' in window)) return;
+    if (!links.length) return;
 
-    const sectionMap = new Map();
-    links.forEach(link => {
-      const id = link.dataset.section;
-      const target = document.getElementById(id);
-      if (target) sectionMap.set(target, link);
-    });
+    const items = links
+      .map(link => ({ link, el: document.getElementById(link.dataset.section) }))
+      .filter(item => item.el);
+    if (!items.length) return;
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          links.forEach(l => l.classList.remove('active'));
-          const activeLink = sectionMap.get(entry.target);
-          if (activeLink) activeLink.classList.add('active');
+    const setActive = (targetLink) => {
+      links.forEach(l => l.classList.toggle('active', l === targetLink));
+    };
+
+    const updateActive = () => {
+      const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+      if (scrollY < 140) {
+        setActive(items[0].link);
+        return;
+      }
+      const nearBottom = (window.innerHeight + scrollY) >= (document.documentElement.scrollHeight - 40);
+      if (nearBottom) {
+        setActive(items[items.length - 1].link);
+        return;
+      }
+      const triggerY = 140;
+      let activeItem = items[0];
+      for (const item of items) {
+        const top = item.el.getBoundingClientRect().top;
+        if (top <= triggerY) {
+          activeItem = item;
         }
-      });
-    }, { rootMargin: '-18% 0px -65% 0px', threshold: 0.05 });
+      }
+      setActive(activeItem.link);
+    };
 
-    sectionMap.forEach((_, sectionEl) => observer.observe(sectionEl));
+    let rafPending = false;
+    const onScroll = () => {
+      if (rafPending) return;
+      rafPending = true;
+      window.requestAnimationFrame(() => {
+        rafPending = false;
+        updateActive();
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    items.forEach(({ link }) => {
+      link.addEventListener('click', () => setActive(link));
+    });
+    updateActive();
   }
 
   // ==========================================================================
@@ -1314,6 +1343,7 @@
     updateUIPreferences();
     renderDogRosterChips();
     populateFormWithDog(getActiveDog());
+    closePetModal();
     if (appState.weather) renderAllWeatherData(appState.weather);
 
     showToast(`Removed ${removedDog.name} from saved dogs.`, {
@@ -1736,6 +1766,12 @@
     const z = appState.radarMap.getZoom();
     zoomEl.textContent = `Zoom ${z}`;
     zoomEl.title = `Current map zoom: ${z} (radar supports ${MIN_RADAR_ZOOM}–${MAX_RADAR_ZOOM}; default ${DEFAULT_RADAR_ZOOM})`;
+    const zoomInBtn = el.radarMapEl ? el.radarMapEl.querySelector('.leaflet-control-zoom-in') : null;
+    if (zoomInBtn) {
+      zoomInBtn.title = z >= MAX_RADAR_ZOOM
+        ? `Zoom ${MAX_RADAR_ZOOM} is the maximum RainViewer radar resolution`
+        : 'Zoom in';
+    }
   }
 
   function clearOldRadarLayers() {
