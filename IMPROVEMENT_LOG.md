@@ -66,6 +66,7 @@
 - **Baseline rule:** Always inspect actual captured screenshots alongside automated audit text — visual inspection of `step_10_shot_1` immediately caught `"Shade / Grass Advised"` at 29°F, which text-only DOM checks missed.
 - **Pass 1 lesson (Improve the Improver):** Our first Pass 1 live verification failed because `sw.js` was Cache-First (`pawcast-shell-v7`), silently serving stale `app.js`/`styles.css` even on `?cb=` cache-busted URLs! **New rule:** Whenever testing a PWA with a Service Worker, verify the active SW cache strategy (Network-First for app shell) AND check that the browser actually received the new bundle before interpreting visual results.
 - **Pass 2 lesson (Improve the Improver):** Grouping 4 stacked form `<select>`s into 2-column `.form-grid-two` rows + a sticky footer eliminated modal overflow in 15 lines of markup/CSS, and replacing multi-row mobile chip wrapping with single-row horizontal scroll strips reclaimed 166.3 px of above-the-fold mobile space. **New rule:** Always measure mobile `<main>` Y-offset and modal action-button visibility numerically (`y + h <= viewportHeight`), not just visually.
+- **Pass 3 lesson (Improve the Improver):** Replacing full SVG+card DOM teardown on hour selection with O(1) reticle attribute updates turned a static-feeling chart into a silky hover/drag/keyboard oscilloscope scrubber with zero layout thrash. **New rule:** Any interactive chart or scrubber must update via O(1) overlay attributes rather than rebuilding the full SVG tree, and `tests/core.test.js` should always assert standalone `pawcast.html` bundle parity.
 
 ---
 
@@ -156,3 +157,51 @@
 | 9. Identity | 8 | 8 | **8** | 0 | Cohesive on both desktop and 390px mobile. |
 | 10. Wow | 7 | 7 | **7** | 0 | Next: Pass 3 Signature Wow + Cleanup! |
 | **Average** | **6.6** | **7.1** | **7.4** | **+0.8** | |
+
+---
+
+## Pass 3 (The Wow Pass): Live 24-Hour SVG Waveform Scrubber, 1-Click Best Window & Keyboard Shortcuts (2026-12-20)
+
+### Critique Summary (5 Seats)
+- **Art director & Competitor:** The 24-hour SVG temperature curve looked static until clicking tiny cards underneath, and every selection rebuilt the entire SVG and 24 card DOM nodes from scratch.
+- **Impatient expert:** No keyboard shortcuts for daily power users (`/` search, `r` refresh, `u` units, `←`/`→` timeline scrubbing), and clicking `Best Window` only scrolled to the strip instead of selecting that exact hour's telemetry.
+- **Reliability:** Standalone `pawcast.html` bundle lacked automated integrity checks.
+
+### Changes Shipped
+1. **Live 24-Hour SVG Waveform Scrubber (`app.js`, `weather.html`, `styles.css`):**
+   - Replaced full SVG+card DOM rebuilds in `selectHourIndex()` with an **O(1) in-place machined reticle layer** (`#hourly-sel-guide`, `#hourly-sel-halo`, `#hourly-sel-dot`, `#hourly-sel-pill-bg`, `#hourly-sel-pill-txt`) for zero-thrash hover, drag, and keyboard scrubbing.
+   - Added `role="slider"`, `tabindex="0"`, `aria-valuemin`/`valuemax`/`valuenow`/`valuetext`, and `ArrowLeft`/`ArrowRight`/`Home`/`End` keyboard scrubbing directly on `#hourly-svg`.
+2. **1-Click `Best Window` Jump & Global Keyboard Shortcuts (`app.js`, `weather.html`):**
+   - Clicking `#verdict-pill-window` (`Best Window: 10AM`) now jumps directly to that exact hour in 24-Hour Outlook and populates the inspector readout.
+   - Added global keyboard shortcuts (ignored inside inputs/modals): `/` focuses city search, `r` refreshes weather, `u` toggles `°F / mph` ↔ `°C / km/h`.
+3. **Standalone Bundle Integrity Tests (`tests/core.test.js`, `pawcast.html`):**
+   - Added `pawcast.html` build integrity assertion to `tests/core.test.js` (**13/13 tests passing**).
+   - Rebuilt portable `pawcast.html` (633.6 KB).
+
+### Verification Evidence
+- `node --check app.js` exit 0; `node tests/core.test.js` **13/13 PASS**.
+- Browser verification (`localhost:8842/weather.html`, desktop 1280×900, 0 console errors, 0 failed network requests):
+  - Hovering across `#hourly-svg` (no click) smoothly moved the floating reticle pill (`3PM · 42°` → `10PM · 39°`) and live-updated `#insp-time` (`3:00 PM` → `10:00 PM`) and telemetry readout (`Air 39°F · Feels 30°F · Pavement ~39°F · Rain 7% · Wind 12 mph`).
+  - Focused `#hourly-svg` + `ArrowRight` ×2 advanced `aria-valuenow` `14 → 15 → 16` (`10:00 PM → 11:00 PM → 12:00 AM`).
+  - Clicking `Best Window: 10AM` jumped straight to 10:00 AM (`aria-valuenow="2"`, `10AM · 34°`).
+  - `u` toggled `°F/mph` ↔ `°C/km/h` and `/` focused `#location-input`.
+
+### Scorecard After Pass 3 (Final for This Run)
+| Dimension | Baseline | Pass 1 | Pass 2 | Pass 3 | Total Delta | Evidence |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| 1. Core value | 7 | 8 | 8 | **8** | +1 | Accurate sea-level pressure, cold-weather verdicts, dynamic tips, and `NOW` sync verified live. |
+| 2. User experience | 6 | 6 | 8 | **9** | +3 | Mobile `<main>` -166px (temp+verdict above fold), zero-scroll Dog modal + auto-close undo, 1-click Best Window jump, live hover/drag chart scrubbing, `/` `r` `u` shortcuts. |
+| 3. Visual craft | 7 | 8 | 8 | **9** | +2 | Dark custom scrollbars, clean 2-line Humidity/Dew, full lunar phase, `"mph"` units, machined floating SVG reticle pill. |
+| 4. Sound and feedback | 5 | 5 | 5 | **5** | 0 | Audio output **UNVERIFIED** (headless browser has no audio capture; capped at 5). |
+| 5. Performance | 7 | 7 | 7 | **8** | +1 | O(1) SVG scrubber attribute updates (eliminated full SVG+24-card DOM rebuild on every hour change); 0 console/network errors. |
+| 6. Code health | 6 | 7 | 7 | **8** | +2 | Pure helpers extracted + 13/13 automated unit & bundle integrity tests in `tests/core.test.js`. |
+| 7. Reliability | 6 | 8 | 8 | **8** | +2 | Network-first SW (`v8`) prevents stale-code traps; 13 automated regression tests. |
+| 8. Accessibility | 7 | 7 | 8 | **9** | +2 | Full keyboard slider (`role="slider"`, `ArrowLeft`/`Right`) on 24h chart, global shortcuts, in-viewport modal buttons, popover z-index above sticky nav. |
+| 9. Identity | 8 | 8 | 8 | **9** | +1 | Live oscilloscope-style 24h waveform scrubber elevates the Braun/NOAA hardware identity. |
+| 10. Wow | 7 | 7 | 7 | **9** | +2 | Hover/drag/keyboard 24h waveform scrubber with live pavement/weather readout feels unmistakably alive every morning. |
+| **Average** | **6.6** | **7.1** | **7.4** | **8.2** | **+1.6** | |
+
+### Next-Run Targets (Top 3 Highest-Value)
+1. **Multi-Dog Side-by-Side Pack Comparison Strip:** When 2+ dogs are saved, show a compact 1-line pack status comparison under the Walk Verdict (e.g., `Max: Good · Bella (Flat-faced): Caution`) so owners don't have to switch profiles to spot a risk for their most sensitive dog.
+2. **Offline / Stale-Data Graceful Banner & Cached Last-Known Weather:** Persist the last successful weather payload per city in `localStorage` with a clear `"Offline — showing cached reading from 7:42 AM"` banner when network requests fail, plus abort stale in-flight NOAA/Open-Meteo fetches via `AbortController`.
+3. **Auto-Scroll Active Hourly Card on SVG Scrub + Audio Output Verification:** Keep the matching `.hour-card` scrolled into view smoothly when scrubbing past visible hours on the SVG chart, fix the subtle `/` key insertion edge case if triggered rapidly, and verify Web Audio synth levels on a live audio-capable device.

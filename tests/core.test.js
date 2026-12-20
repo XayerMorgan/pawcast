@@ -169,4 +169,16 @@ test('getLunarPhase: returns complete, non-truncated phase names', () => {
   assert.ok(!/\b(Gib|Cres|Qtr)\b/.test(phase), `Unexpected abbreviated lunar phase: ${phase}`);
 });
 
+test('pawcast.html standalone bundle integrity (inlined CSS/JS, no dangling links)', () => {
+  const fs = require('node:fs');
+  const bundlePath = path.resolve(__dirname, '..', 'pawcast.html');
+  assert.ok(fs.existsSync(bundlePath), 'pawcast.html must exist');
+  const html = fs.readFileSync(bundlePath, 'utf8');
+  assert.ok(!/<link[^>]+href=["']styles\.css["']/.test(html), 'styles.css should be inlined in pawcast.html');
+  assert.ok(!/<script[^>]+src=["']app\.js["']/.test(html), 'app.js should be inlined in pawcast.html');
+  assert.ok(html.includes('pressure_msl'), 'pawcast.html must include sea-level pressure fix');
+  assert.ok(html.includes('getWalkWindowCautionLabel'), 'pawcast.html must include cold walk window fix');
+  assert.ok(html.includes('hourly-reticle-layer'), 'pawcast.html must include Pass 3 SVG waveform scrubber');
+});
+
 console.log(`\nAll ${passed} tests passed.`);

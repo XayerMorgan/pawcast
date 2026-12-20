@@ -902,8 +902,12 @@
     if (el.verdictPillWindow) {
       el.verdictPillWindow.addEventListener('click', () => {
         playHardwareClick(680);
-        const strip = document.getElementById('walk-windows-grid');
-        if (strip) strip.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (typeof appState.bestWalkHourIdx === 'number' && appState.weather && appState.weather.hourly[appState.bestWalkHourIdx]) {
+          selectHourIndex(appState.bestWalkHourIdx, true);
+        } else {
+          const strip = document.getElementById('walk-windows-grid');
+          if (strip) strip.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
       });
     }
 
@@ -986,6 +990,32 @@
       if (e.key === 'Tab' && openModal) {
         trapModalFocus(e, openModal);
         return;
+      }
+
+      // Global Keyboard Power Shortcuts (ignored when typing or inside a modal)
+      const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+      const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+      if (!openModal && !isEditable && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === '/') {
+          e.preventDefault();
+          if (el.locationInput) {
+            el.locationInput.focus();
+            el.locationInput.select();
+          }
+          return;
+        }
+        if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          playHardwareClick(740);
+          loadWeatherForLocation(appState.location);
+          return;
+        }
+        if (e.key === 'u' || e.key === 'U') {
+          e.preventDefault();
+          playHardwareClick(640);
+          setUnits(appState.units === 'imperial' ? 'metric' : 'imperial');
+          return;
+        }
       }
 
       if (e.key === 'Escape') {
@@ -3375,21 +3405,16 @@
     linePath.setAttribute('stroke-width', '2.5');
     svg.appendChild(linePath);
 
-    // Selected vertical guide line
+    // Selected vertical guide line + floating reticle overlay (fast O(1) scrubbing without SVG rebuild)
     const selPt = points[appState.selectedHourIdx] || points[0];
-    const selGuide = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    selGuide.setAttribute('x1', String(selPt.x));
-    selGuide.setAttribute('x2', String(selPt.x));
-    selGuide.setAttribute('y1', String(chartTop - 10));
-    selGuide.setAttribute('y2', String(chartBottom + 6));
-    selGuide.setAttribute('stroke', 'rgba(229, 107, 37, 0.55)');
-    selGuide.setAttribute('stroke-dasharray', '3 3');
-    selGuide.setAttribute('stroke-width', '1.5');
-    svg.appendChild(selGuide);
+    const selColor = (selPt.safety.pawStatus === 'red' || selPt.safety.heatStatus === 'red')
+      ? '#EF4444'
+      : (selPt.safety.pawStatus === 'yellow' || selPt.safety.heatStatus === 'yellow')
+        ? '#EAB308'
+        : '#22C55E';
 
     // Interactive Data Nodes & Labels
     points.forEach((p, i) => {
-      const isSelected = i === appState.selectedHourIdx;
       let dotColor = '#22C55E';
       if (p.safety.pawStatus === 'yellow' || p.safety.heatStatus === 'yellow') dotColor = '#EAB308';
       if (p.safety.pawStatus === 'red' || p.safety.heatStatus === 'red') dotColor = '#EF4444';
@@ -3401,21 +3426,10 @@
         selectHourIndex(i, false);
       });
 
-      if (isSelected) {
-        const halo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        halo.setAttribute('cx', String(p.x));
-        halo.setAttribute('cy', String(p.y));
-        halo.setAttribute('r', '10');
-        halo.setAttribute('fill', 'rgba(229, 107, 37, 0.25)');
-        halo.setAttribute('stroke', '#E56B25');
-        halo.setAttribute('stroke-width', '1.5');
-        g.appendChild(halo);
-      }
-
       const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       circle.setAttribute('cx', String(p.x));
       circle.setAttribute('cy', String(p.y));
-      circle.setAttribute('r', isSelected ? '6' : '4.5');
+      circle.setAttribute('r', '4.2');
       circle.setAttribute('fill', dotColor);
       circle.setAttribute('stroke', '#0D0F11');
       circle.setAttribute('stroke-width', '2');
@@ -3425,23 +3439,14 @@
       circle.appendChild(titleEl);
       g.appendChild(circle);
 
-      // Transparent wider hit target for effortless clicking
-      const hitRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      hitRect.setAttribute('x', String(p.x - 16));
-      hitRect.setAttribute('y', '0');
-      hitRect.setAttribute('width', '32');
-      hitRect.setAttribute('height', String(height));
-      hitRect.setAttribute('fill', 'transparent');
-      g.appendChild(hitRect);
-
-      if (i % 2 === 0 || isSelected) {
+      if (i % 2 === 0) {
         const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         text.setAttribute('x', String(p.x));
         text.setAttribute('y', String(p.y - 12));
-        text.setAttribute('fill', isSelected ? '#FDBA74' : '#F2EFE9');
+        text.setAttribute('fill', '#CFCAC0');
         text.setAttribute('font-family', 'JetBrains Mono, monospace');
-        text.setAttribute('font-size', isSelected ? '13' : '11.5');
-        text.setAttribute('font-weight', isSelected ? '700' : '500');
+        text.setAttribute('font-size', '11');
+        text.setAttribute('font-weight', '500');
         text.setAttribute('text-anchor', 'middle');
         text.textContent = `${Math.round(p.val)}°`;
         g.appendChild(text);
@@ -3451,7 +3456,7 @@
         const timeTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         timeTxt.setAttribute('x', String(p.x));
         timeTxt.setAttribute('y', String(height - 10));
-        timeTxt.setAttribute('fill', isSelected ? '#FDBA74' : '#A3A096');
+        timeTxt.setAttribute('fill', '#A3A096');
         timeTxt.setAttribute('font-family', 'JetBrains Mono, monospace');
         timeTxt.setAttribute('font-size', '11');
         timeTxt.setAttribute('text-anchor', 'middle');
@@ -3461,6 +3466,123 @@
 
       svg.appendChild(g);
     });
+
+    // Machined Active Scrubber Reticle Layer (always on top, O(1) attribute updates)
+    const reticleLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    reticleLayer.setAttribute('id', 'hourly-reticle-layer');
+    reticleLayer.setAttribute('pointer-events', 'none');
+
+    const selGuide = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    selGuide.setAttribute('id', 'hourly-sel-guide');
+    selGuide.setAttribute('x1', String(selPt.x));
+    selGuide.setAttribute('x2', String(selPt.x));
+    selGuide.setAttribute('y1', String(chartTop - 12));
+    selGuide.setAttribute('y2', String(chartBottom + 6));
+    selGuide.setAttribute('stroke', 'rgba(229, 107, 37, 0.72)');
+    selGuide.setAttribute('stroke-dasharray', '3 3');
+    selGuide.setAttribute('stroke-width', '1.6');
+    reticleLayer.appendChild(selGuide);
+
+    const selHalo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    selHalo.setAttribute('id', 'hourly-sel-halo');
+    selHalo.setAttribute('cx', String(selPt.x));
+    selHalo.setAttribute('cy', String(selPt.y));
+    selHalo.setAttribute('r', '11');
+    selHalo.setAttribute('fill', 'rgba(229, 107, 37, 0.25)');
+    selHalo.setAttribute('stroke', '#E56B25');
+    selHalo.setAttribute('stroke-width', '1.6');
+    reticleLayer.appendChild(selHalo);
+
+    const selDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    selDot.setAttribute('id', 'hourly-sel-dot');
+    selDot.setAttribute('cx', String(selPt.x));
+    selDot.setAttribute('cy', String(selPt.y));
+    selDot.setAttribute('r', '6');
+    selDot.setAttribute('fill', selColor);
+    selDot.setAttribute('stroke', '#0D0F11');
+    selDot.setAttribute('stroke-width', '2');
+    reticleLayer.appendChild(selDot);
+
+    const selPillBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    selPillBg.setAttribute('id', 'hourly-sel-pill-bg');
+    selPillBg.setAttribute('x', String(Math.max(6, Math.min(width - 78, selPt.x - 36))));
+    selPillBg.setAttribute('y', String(Math.max(2, selPt.y - 34)));
+    selPillBg.setAttribute('width', '72');
+    selPillBg.setAttribute('height', '20');
+    selPillBg.setAttribute('rx', '4');
+    selPillBg.setAttribute('fill', '#171B20');
+    selPillBg.setAttribute('stroke', '#E56B25');
+    selPillBg.setAttribute('stroke-width', '1.2');
+    reticleLayer.appendChild(selPillBg);
+
+    const selPillTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    selPillTxt.setAttribute('id', 'hourly-sel-pill-txt');
+    selPillTxt.setAttribute('x', String(Math.max(42, Math.min(width - 42, selPt.x))));
+    selPillTxt.setAttribute('y', String(Math.max(16, selPt.y - 20)));
+    selPillTxt.setAttribute('fill', '#FDBA74');
+    selPillTxt.setAttribute('font-family', 'JetBrains Mono, monospace');
+    selPillTxt.setAttribute('font-size', '11');
+    selPillTxt.setAttribute('font-weight', '700');
+    selPillTxt.setAttribute('text-anchor', 'middle');
+    selPillTxt.textContent = `${selPt.timeStr} · ${Math.round(selPt.val)}°`;
+    reticleLayer.appendChild(selPillTxt);
+
+    svg.appendChild(reticleLayer);
+
+    // Store geometry for zero-thrash 60fps pointer & keyboard scrubbing
+    appState._hourlyChartPoints = points;
+    appState._hourlyChartWidth = width;
+    if (!svg.dataset.scrubberBound) {
+      svg.dataset.scrubberBound = '1';
+      let isDragging = false;
+      const scrubFromClientX = (clientX) => {
+        const pts = appState._hourlyChartPoints;
+        if (!pts || !pts.length) return;
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width) return;
+        const relX = ((clientX - rect.left) / rect.width) * (appState._hourlyChartWidth || 1000);
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let k = 0; k < pts.length; k++) {
+          const dist = Math.abs(pts[k].x - relX);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = k;
+          }
+        }
+        if (bestIdx !== appState.selectedHourIdx) {
+          selectHourIndex(bestIdx, false);
+        }
+      };
+
+      svg.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        scrubFromClientX(e.clientX);
+      });
+      svg.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'mouse' || isDragging) {
+          scrubFromClientX(e.clientX);
+        }
+      });
+      window.addEventListener('pointerup', () => { isDragging = false; });
+      svg.addEventListener('keydown', (e) => {
+        const pts = appState._hourlyChartPoints;
+        if (!pts || !pts.length) return;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          selectHourIndex(Math.min(pts.length - 1, appState.selectedHourIdx + 1), false);
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          selectHourIndex(Math.max(0, appState.selectedHourIdx - 1), false);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          selectHourIndex(0, false);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          selectHourIndex(pts.length - 1, false);
+        }
+      });
+    }
 
     // Render Interactive Hour Cards
     hourly.forEach((h, idx) => {
@@ -3497,11 +3619,63 @@
   function selectHourIndex(idx, scrollIntoView = false) {
     if (!appState.weather || !appState.weather.hourly[idx]) return;
     appState.selectedHourIdx = idx;
-    renderHourlyForecast(appState.weather.hourly);
+
+    // Fast O(1) in-place update of SVG reticle & cards (zero DOM rebuild during scrubbing)
+    const pts = appState._hourlyChartPoints;
+    const p = pts && pts[idx];
+    const width = appState._hourlyChartWidth || 1000;
+    if (p && el.hourlySvg) {
+      const selColor = (p.safety.pawStatus === 'red' || p.safety.heatStatus === 'red')
+        ? '#EF4444'
+        : (p.safety.pawStatus === 'yellow' || p.safety.heatStatus === 'yellow')
+          ? '#EAB308'
+          : '#22C55E';
+      const guide = document.getElementById('hourly-sel-guide');
+      const halo = document.getElementById('hourly-sel-halo');
+      const dot = document.getElementById('hourly-sel-dot');
+      const pillBg = document.getElementById('hourly-sel-pill-bg');
+      const pillTxt = document.getElementById('hourly-sel-pill-txt');
+      if (guide) {
+        guide.setAttribute('x1', String(p.x));
+        guide.setAttribute('x2', String(p.x));
+      }
+      if (halo) {
+        halo.setAttribute('cx', String(p.x));
+        halo.setAttribute('cy', String(p.y));
+      }
+      if (dot) {
+        dot.setAttribute('cx', String(p.x));
+        dot.setAttribute('cy', String(p.y));
+        dot.setAttribute('fill', selColor);
+      }
+      if (pillBg) {
+        pillBg.setAttribute('x', String(Math.max(6, Math.min(width - 78, p.x - 36))));
+        pillBg.setAttribute('y', String(Math.max(2, p.y - 34)));
+      }
+      if (pillTxt) {
+        pillTxt.setAttribute('x', String(Math.max(42, Math.min(width - 42, p.x))));
+        pillTxt.setAttribute('y', String(Math.max(16, p.y - 20)));
+        pillTxt.textContent = `${p.timeStr} · ${Math.round(p.val)}°`;
+      }
+      el.hourlySvg.setAttribute('aria-valuenow', String(idx));
+      el.hourlySvg.setAttribute('aria-valuetext', `${p.timeStr}, ${Math.round(p.val)} degrees, ${p.safety.pawTitle}`);
+    } else {
+      renderHourlyForecast(appState.weather.hourly);
+    }
+
+    if (el.hourlyScroller) {
+      el.hourlyScroller.querySelectorAll('.hour-card').forEach(card => {
+        const isSel = Number(card.dataset.hourIdx) === idx;
+        card.classList.toggle('is-selected', isSel);
+        card.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+      });
+    }
+    updateHourInspector(appState.weather.hourly[idx], idx);
+
     if (scrollIntoView) {
       const section = document.getElementById('section-hourly');
       if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      const targetCard = el.hourlyScroller.querySelector(`.hour-card[data-hour-idx="${idx}"]`);
+      const targetCard = el.hourlyScroller ? el.hourlyScroller.querySelector(`.hour-card[data-hour-idx="${idx}"]`) : null;
       if (targetCard) {
         targetCard.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       }
@@ -3586,6 +3760,7 @@
     });
 
     const firstBest = displayWindows.find(w => w.status === 'best') || displayWindows[0];
+    appState.bestWalkHourIdx = firstBest ? firstBest.idx : 0;
     return firstBest ? firstBest.shortLabel : 'See 24-Hr';
   }
 

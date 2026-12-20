@@ -64,7 +64,7 @@
             aria-expanded="false"
             aria-controls="search-results"
             aria-activedescendant=""
-            placeholder="Search city or ZIP..."
+            placeholder="Search city or ZIP...  ( / )"
             autocomplete="off"
           />
           <button id="clear-search-btn" class="hw-icon-btn clear-btn hidden" type="button" aria-label="Clear search text" title="Clear search">
@@ -421,7 +421,7 @@
 
         <!-- Hourly SVG Graph (Undistorted aspect ratio + interactive nodes) -->
         <div class="svg-telemetry-frame" id="svg-chart-container">
-          <svg id="hourly-svg" class="hourly-svg" viewBox="0 0 1000 205" preserveAspectRatio="xMidYMid meet" role="img" aria-label="24-hour temperature and precipitation chart"></svg>
+          <svg id="hourly-svg" class="hourly-svg" viewBox="0 0 1000 205" preserveAspectRatio="xMidYMid meet" tabindex="0" role="slider" aria-label="24-hour forecast timeline scrubber — hover, drag, or use Left and Right arrows" aria-valuemin="0" aria-valuemax="23" aria-valuenow="0"></svg>
         </div>
 
         <!-- Selected Hour Telemetry Inspector Bar -->
