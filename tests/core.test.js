@@ -206,6 +206,39 @@ test('offline weather cache: rejects expired (>6h) and malformed/corrupt storage
   assert.ok(Object.keys(rawStore).length <= 8, `Expected <= 8 cached cities, got ${Object.keys(rawStore).length}`);
 });
 
+test('evaluatePackVerdicts: flags Coat Advised for small dog at 34F while double coat is Good', () => {
+  const dogs = [
+    { id: 'max', name: 'Max', size: 'medium', coat: 'double', snout: 'normal', age: 'adult', allergy: 'normal' },
+    { id: 'bella', name: 'Bella', size: 'small', coat: 'short', snout: 'brachy', age: 'adult', allergy: 'sensitive' }
+  ];
+  const cur34F = { tempC: 1.1, humidity: 55, windKmh: 8, isDay: true, uv: 1 };
+  const verdicts = api.evaluatePackVerdicts(dogs, cur34F, null);
+  assert.equal(verdicts.length, 2);
+  assert.equal(verdicts[0].tag, 'Good');
+  assert.equal(verdicts[1].level, 'yellow');
+  assert.equal(verdicts[1].tag, 'Coat Advised');
+});
+
+test('evaluatePackVerdicts: 50-dog stress test & malformed entry resilience', () => {
+  const hugePack = [null, {}, { id: 'bad' }];
+  for (let i = 0; i < 50; i++) {
+    hugePack.push({
+      id: `dog-${i}`,
+      name: `Dog ${i}`,
+      size: i % 3 === 0 ? 'small' : 'medium',
+      coat: i % 2 === 0 ? 'short' : 'double',
+      snout: i % 5 === 0 ? 'brachy' : 'normal',
+      age: 'adult',
+      allergy: i % 4 === 0 ? 'sensitive' : 'normal'
+    });
+  }
+  const t0 = Date.now();
+  const res = api.evaluatePackVerdicts(hugePack, { tempC: 26, humidity: 65, windKmh: 6, isDay: true, uv: 4 }, { profile: { maxScore: 5.0 } });
+  const elapsed = Date.now() - t0;
+  assert.equal(res.length, 50, 'Malformed entries must be skipped safely');
+  assert.ok(elapsed < 100, `50-dog evaluation should be fast (<100ms), took ${elapsed}ms`);
+});
+
 test('pawcast.html standalone bundle integrity (inlined CSS/JS, no dangling links)', () => {
   const fs = require('node:fs');
   const bundlePath = path.resolve(__dirname, '..', 'pawcast.html');

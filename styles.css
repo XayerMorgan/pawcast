@@ -2753,8 +2753,8 @@ body.is-night-mode .visual-backdrop {
 }
 
 .allergen-help-btn.active .help-q-icon {
-  background: rgba(13, 15, 17, 0.22);
-  color: var(--ink-on-accent);
+  background: #0D0F11;
+  color: #FDBA74;
 }
 
 .allergy-monitor-grid {
@@ -3774,4 +3774,74 @@ body.is-night-mode .visual-backdrop {
     font-size: 0.72rem;
     padding: 4px 8px;
   }
+}
+
+/* Multi-Dog Side-by-Side Pack Comparison Strip (Pass 5) */
+.verdict-pack-strip {
+  width: 100%;
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  margin-top: 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.verdict-pack-strip.hidden {
+  display: none;
+}
+.pack-strip-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  margin-right: 2px;
+}
+.pack-compare-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: rgba(13, 15, 17, 0.55);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+.pack-compare-chip:hover {
+  border-color: var(--signal-amber);
+  color: var(--ink-primary);
+}
+.pack-compare-chip.is-active {
+  border-color: rgba(229, 107, 37, 0.65);
+  background: rgba(229, 107, 37, 0.12);
+  color: var(--ink-primary);
+}
+.pack-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.pack-dot.green { background: #22C55E; }
+.pack-dot.yellow { background: #EAB308; }
+.pack-dot.red { background: #EF4444; }
+.pack-chip-status {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.pack-compare-chip.status-yellow .pack-chip-status { color: #FDE047; }
+.pack-compare-chip.status-red .pack-chip-status { color: #FCA5A5; }
+.pack-compare-chip.status-green .pack-chip-status { color: #86EFAC; }
+.pack-more-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  padding: 2px 6px;
 }

@@ -300,6 +300,7 @@
     verdictPillAir: document.getElementById('verdict-pill-air'),
     verdictPillPavement: document.getElementById('verdict-pill-pavement'),
     verdictPillWindow: document.getElementById('verdict-pill-window'),
+    verdictPackStrip: document.getElementById('verdict-pack-strip'),
     coordDisplay: document.getElementById('coord-display'),
     cityName: document.getElementById('city-name'),
     cityRegion: document.getElementById('city-region'),
@@ -2193,6 +2194,7 @@
     if (el.verdictPillAir) el.verdictPillAir.textContent = 'Air —';
     if (el.verdictPillPavement) el.verdictPillPavement.textContent = 'Pavement —';
     if (el.verdictPillWindow) el.verdictPillWindow.textContent = 'Best Window: —';
+    if (el.verdictPackStrip) el.verdictPackStrip.classList.add('hidden');
     if (el.currentTemp) el.currentTemp.textContent = '—';
     if (el.heroFeelsInline) el.heroFeelsInline.textContent = 'Feels —';
     if (el.tempHigh) el.tempHigh.textContent = 'HIGH —';
@@ -3048,11 +3050,44 @@
 
     renderDailyForecast(data.daily);
     const bestWindowLabel = renderWalkWindows(data.hourly);
-    renderQuickVerdictStrip(cur, safety, pet, bestWindowLabel);
+    renderQuickVerdictStrip(cur, safety, pet, bestWindowLabel, allergyResult);
     renderHourlyForecast(data.hourly);
   }
 
-  function renderQuickVerdictStrip(cur, safety, pet, bestWindowLabel) {
+  function evaluatePackVerdicts(dogs, cur, allergyResult = null) {
+    if (!Array.isArray(dogs) || !cur || typeof cur.tempC !== 'number') return [];
+    const results = [];
+    for (const dog of dogs) {
+      if (!dog || typeof dog !== 'object' || !dog.name) continue;
+      const saf = calculateDualSafetyIndex(cur.tempC, cur.humidity || 50, cur.windKmh || 5, cur.isDay !== false, cur.uv || 0, dog);
+      let level = statusRank(saf.pawStatus) >= statusRank(saf.heatStatus) ? saf.pawStatus : saf.heatStatus;
+      let tag = 'Good';
+
+      const needsCoat = saf.tempF < 36 && (dog.size === 'small' || dog.coat === 'short' || dog.coat === 'hairless' || dog.age === 'puppy' || dog.age === 'senior');
+      const pollenAlert = allergyResult && dog.allergy === 'sensitive' && allergyResult.profile && allergyResult.profile.maxScore >= 3.5;
+
+      if (saf.pawStatus === 'red') {
+        tag = saf.tempF < 20 ? 'Frigid' : 'Hot Asphalt';
+      } else if (saf.heatStatus === 'red') {
+        tag = 'Heat Alert';
+      } else if (saf.pawStatus === 'yellow') {
+        tag = saf.tempF < 32 ? 'Frosty' : 'Warm Asphalt';
+      } else if (saf.heatStatus === 'yellow') {
+        tag = 'Warm';
+      } else if (needsCoat) {
+        level = 'yellow';
+        tag = 'Coat Advised';
+      } else if (pollenAlert) {
+        level = 'yellow';
+        tag = 'Pollen Watch';
+      }
+
+      results.push({ id: dog.id, name: dog.name, level, tag });
+    }
+    return results;
+  }
+
+  function renderQuickVerdictStrip(cur, safety, pet, bestWindowLabel, allergyResult = null) {
     if (!el.quickVerdictStrip) return;
     const worst = statusRank(safety.pawStatus) >= statusRank(safety.heatStatus)
       ? safety.pawStatus
@@ -3087,6 +3122,30 @@
     }
     if (el.verdictPillWindow) {
       el.verdictPillWindow.textContent = `Best Window: ${bestWindowLabel || 'See 24-Hr'}`;
+    }
+
+    // Multi-dog side-by-side pack comparison strip (shown when 2+ dogs are saved)
+    if (el.verdictPackStrip) {
+      if (appState.dogs.length >= 2) {
+        const verdicts = evaluatePackVerdicts(appState.dogs, cur, allergyResult);
+        const visible = verdicts.slice(0, 5);
+        el.verdictPackStrip.classList.remove('hidden');
+        el.verdictPackStrip.innerHTML = `<span class="pack-strip-label">Pack Check:</span>` +
+          visible.map(v => {
+            const isActive = v.id === pet.id;
+            return `<button type="button" class="pack-compare-chip status-${v.level} ${isActive ? 'is-active' : ''}" data-pack-dog-id="${escapeHtml(v.id)}" aria-pressed="${isActive ? 'true' : 'false'}" title="Switch active walk telemetry to ${escapeHtml(v.name)}"><span class="pack-dot ${v.level}" aria-hidden="true"></span><span>${escapeHtml(v.name)}</span><span class="pack-chip-status">· ${escapeHtml(v.tag)}</span></button>`;
+          }).join('') +
+          (verdicts.length > 5 ? `<span class="pack-more-pill">+${verdicts.length - 5} more</span>` : '');
+
+        el.verdictPackStrip.querySelectorAll('.pack-compare-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            playHardwareClick(720);
+            setActiveDog(btn.dataset.packDogId);
+          });
+        });
+      } else {
+        el.verdictPackStrip.classList.add('hidden');
+      }
     }
   }
 
@@ -4634,7 +4693,8 @@
       getDynamicWeatherTip,
       getLunarPhase,
       saveWeatherCache,
-      loadWeatherCache
+      loadWeatherCache,
+      evaluatePackVerdicts
     };
   }
 

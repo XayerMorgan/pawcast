@@ -237,3 +237,31 @@
 | 6. Code & Asset Health | 8 | **9** | +1 | Idempotent `build_single_html.py` (zero image re-encoding diffs) + 15/15 unit tests. |
 | 7. Resilience & Data Safety | 8 | **9** | +1 | Verified rapid-switch `AbortController` race protection + 6-hour offline cache with corrupt-JSON & LRU tests. |
 | **Overall Average** | **8.2** | **8.4** | **+0.2** | (All other dimensions held steady at 8.2 baseline levels.) |
+
+---
+
+## Run 2 — Pass 5: Multi-Dog Side-by-Side Pack Check Strip, WCAG AAA Contrast & SW Revalidation (2026-12-20)
+
+### Hypotheses & Shipped Changes
+1. **Signature Wow + Core Value (`weather.html`, `styles.css`, `app.js`, `tests/core.test.js`):**
+   - Added pure `evaluatePackVerdicts(dogs, cur, allergyResult)` and interactive `#verdict-pack-strip` inside `#quick-verdict-strip` whenever 2+ dogs are saved, displaying 1-click color+text status chips (`Max · Good`, `Bella · Coat Advised`, capped at 5 visible + `+N more` for large packs).
+   - Added unit & torture tests for small-dog cold coat alerts, 50-dog stress performance (<100ms), and malformed dog entries (**17/17 tests passing**).
+2. **Accessibility & SW Cache Revalidation (`styles.css`, `sw.js`):**
+   - Raised `.allergen-help-btn.active .help-q-icon` contrast to `#FDBA74` on `#0D0F11` (>10:1 WCAG AAA).
+   - Upgraded `sw.js` to `pawcast-shell-v9` using `new Request(event.request, { cache: 'no-cache' })` so Network-First always bypasses stale HTTP disk cache on updates while preserving offline fallback.
+
+### Verification Evidence
+- `node --check app.js` exit 0; `python build_single_html.py` built `pawcast.html` (643.8 KB); `node tests/core.test.js` **17/17 PASS**.
+- Headless browser verification (`localhost:8842/weather.html`, desktop `1280×900`, 0 console errors):
+  - `#verdict-pack-strip` rendered `PACK CHECK: [● Max · Good] [● Bella · Coat Advised]` (`6 px` gap, dark hardware chips, colored dot + status text); clicking `Bella` switched active telemetry to `Bella` in 1 click; clicking `Max` switched back.
+  - `/` shortcut re-verified: `#location-input` focused with `value === ""` (zero stray `"/"`).
+
+### Playbook Upgrade (Pass 5)
+- **Pass 5 lesson:** Even a Network-First Service Worker (`fetch(event.request)`) can silently serve stale CSS/JS from Chromium's HTTP disk cache unless `cache: 'no-cache'` is passed on the revalidation request. **New rule:** Always use `fetch(new Request(event.request, { cache: 'no-cache' }))` in Network-First Service Workers so CSS/JS edits never silently stall behind browser disk cache.
+
+### Scorecard After Pass 5
+| Dimension | Pass 4 | Pass 5 | Delta | Evidence |
+| :--- | :---: | :---: | :---: | :--- |
+| 1. Core value | 8 | **9** | +1 | Instant side-by-side multi-dog pack check (`Max · Good` vs `Bella · Coat Advised`) verified live & in 17 tests. |
+| 8. Accessibility | 9 | **9** | 0 | Active `Hide Guide` icon contrast raised >10:1; pack check uses dot + text (never color alone). |
+| **Overall Average** | **8.4** | **8.5** | **+0.1** | |

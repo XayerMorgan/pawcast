@@ -1,5 +1,5 @@
 /* PawCast Service Worker — Network-First Shell with Offline Cache Fallback; Weather APIs Network-Only */
-const CACHE_NAME = 'pawcast-shell-v8';
+const CACHE_NAME = 'pawcast-shell-v9';
 const SHELL_ASSETS = [
   './',
   './weather.html',
@@ -37,9 +37,9 @@ self.addEventListener('fetch', (event) => {
   // Only cache same-origin app shell assets; third-party weather/radar APIs stay network-only
   if (reqUrl.origin !== self.location.origin) return;
 
-  // Network-first so updates land immediately while preserving offline shell fallback
+  // Network-first (revalidating HTTP cache) so updates land immediately while preserving offline shell fallback
   event.respondWith(
-    fetch(event.request)
+    fetch(new Request(event.request, { cache: 'no-cache' }))
       .then((res) => {
         if (res && res.ok && res.type === 'basic') {
           const copy = res.clone();
