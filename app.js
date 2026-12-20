@@ -419,6 +419,21 @@
     metricBaroSub: document.getElementById('metric-baro-sub'),
     baroUnitLabel: document.getElementById('baro-unit-label'),
 
+    // Aviation Meteorology / Local ATIS Panel
+    atisFltcatPill: document.getElementById('atis-fltcat-pill'),
+    atisInfoPill: document.getElementById('atis-info-pill'),
+    atisSourceTag: document.getElementById('atis-source-tag'),
+    atisStationTitle: document.getElementById('atis-station-title'),
+    atisNearbyChips: document.getElementById('atis-nearby-chips'),
+    atisSpeakBtn: document.getElementById('atis-speak-btn'),
+    atisSpeakIcon: document.getElementById('atis-speak-icon'),
+    atisSpeakLabel: document.getElementById('atis-speak-label'),
+    atisLiveatcLink: document.getElementById('atis-liveatc-link'),
+    atisLiveatcLabel: document.getElementById('atis-liveatc-label'),
+    atisDatisBlock: document.getElementById('atis-datis-block'),
+    atisDatisText: document.getElementById('atis-datis-text'),
+    atisMetarText: document.getElementById('atis-metar-text'),
+
     // Multi-Dog Calibration Modal
     petModal: document.getElementById('pet-modal'),
     closeModalBtn: document.getElementById('close-modal-btn'),
@@ -982,6 +997,13 @@
           appState.radarCurrentFrameIdx = idx;
           showRadarFrame(idx);
         }
+      });
+    }
+
+    if (el.atisSpeakBtn) {
+      el.atisSpeakBtn.addEventListener('click', () => {
+        playHardwareClick(700);
+        toggleAtisSpeechReadout();
       });
     }
 
@@ -1983,6 +2005,7 @@
     }
 
     updateRadarCenter(loc.lat, loc.lon);
+    loadAviationAtis(loc);
 
     // Abort any superseded in-flight weather request & guard against out-of-order responses
     if (appState._weatherAbortController) {
@@ -4652,6 +4675,321 @@
     return '🌘 Waning Crescent';
   }
 
+  // ==========================================================================
+  // AVIATION METEOROLOGY: LOCAL D-ATIS, METAR & VHF AUDIO READOUT
+  // ==========================================================================
+  const ICAO_PHONETIC = {
+    A: 'Alpha', B: 'Bravo', C: 'Charlie', D: 'Delta', E: 'Echo', F: 'Foxtrot',
+    G: 'Golf', H: 'Hotel', I: 'India', J: 'Juliett', K: 'Kilo', L: 'Lima',
+    M: 'Mike', N: 'November', O: 'Oscar', P: 'Papa', Q: 'Quebec', R: 'Romeo',
+    S: 'Sierra', T: 'Tango', U: 'Uniform', V: 'Victor', W: 'Whiskey', X: 'X-ray',
+    Y: 'Yankee', Z: 'Zulu'
+  };
+
+  function formatAtisForSpeech(rawText) {
+    if (!rawText || typeof rawText !== 'string') return '';
+    return rawText
+      .replace(/\bINFO\s+([A-Z])\b/g, (_, l) => `Information ${ICAO_PHONETIC[l] || l}`)
+      .replace(/\b(\d{4})Z\b/g, '$1 Zulu')
+      .replace(/\b(\d{3})(\d{2})(?:G(\d{2}))?KT\b/g, (_, dir, spd, gst) =>
+        `wind ${dir} at ${parseInt(spd, 10)} knots${gst ? `, gusting ${parseInt(gst, 10)}` : ''}`
+      )
+      .replace(/\b(\d+)SM\b/g, '$1 statute miles visibility')
+      .replace(/\bA(\d)(\d)(\d)(\d)\b/g, 'altimeter $1 $2 $3 $4')
+      .replace(/\bRWY\b/g, 'Runway')
+      .replace(/\bAPCH\b/g, 'Approach')
+      .replace(/\bAPCHS\b/g, 'Approaches')
+      .replace(/\bEXPC\b/g, 'Expect')
+      .replace(/\bSIMUL\b/g, 'Simultaneous')
+      .replace(/\bCLR\b/g, 'sky clear')
+      .replace(/\bFEW(\d{3})\b/g, 'few clouds at $1 hundred feet')
+      .replace(/\bSCT(\d{3})\b/g, 'scattered clouds at $1 hundred feet')
+      .replace(/\bBKN(\d{3})\b/g, 'broken clouds at $1 hundred feet')
+      .replace(/\bOVC(\d{3})\b/g, 'overcast at $1 hundred feet')
+      .replace(/\bAVBL\b/g, 'available')
+      .replace(/\bCTC\b/g, 'contact')
+      .replace(/\bADVS\b/g, 'advise')
+      .replace(/\bDEP\b/g, 'departure')
+      .replace(/\bARR\b/g, 'arrival')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function playVhfSquelchBurst() {
+    try {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const dur = 0.14;
+      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.65));
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1650, now);
+      bp.Q.setValueAtTime(1.8, now);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(bp);
+      bp.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now);
+    } catch (_) { /* ignore audio errors */ }
+  }
+
+  function stopAtisSpeechReadout() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    appState._atisSpeaking = false;
+    if (el.atisSpeakBtn) {
+      el.atisSpeakBtn.classList.remove('is-speaking');
+      el.atisSpeakBtn.setAttribute('aria-pressed', 'false');
+    }
+    if (el.atisSpeakIcon) el.atisSpeakIcon.textContent = '▶';
+    if (el.atisSpeakLabel) el.atisSpeakLabel.textContent = 'Play VHF Readout';
+  }
+
+  function toggleAtisSpeechReadout() {
+    if (appState._atisSpeaking) {
+      stopAtisSpeechReadout();
+      playVhfSquelchBurst();
+      return;
+    }
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      showToast('Browser speech synthesis is unavailable on this device.', { type: 'info' });
+      return;
+    }
+    const raw = appState._atisSpeakText || '';
+    if (!raw) {
+      showToast('No ATIS or METAR broadcast loaded yet.', { type: 'info' });
+      return;
+    }
+    const spoken = formatAtisForSpeech(raw);
+    window.speechSynthesis.cancel();
+    playVhfSquelchBurst();
+
+    const utter = new SpeechSynthesisUtterance(spoken);
+    utter.rate = 1.02;
+    utter.pitch = 0.92;
+    utter.onstart = () => {
+      appState._atisSpeaking = true;
+      if (el.atisSpeakBtn) {
+        el.atisSpeakBtn.classList.add('is-speaking');
+        el.atisSpeakBtn.setAttribute('aria-pressed', 'true');
+      }
+      if (el.atisSpeakIcon) el.atisSpeakIcon.textContent = '⏹';
+      if (el.atisSpeakLabel) el.atisSpeakLabel.textContent = 'Stop VHF Readout';
+    };
+    utter.onend = () => {
+      playVhfSquelchBurst();
+      stopAtisSpeechReadout();
+    };
+    utter.onerror = () => stopAtisSpeechReadout();
+    window.speechSynthesis.speak(utter);
+  }
+
+  function inferFlightCategoryFromMetar(rawMetar) {
+    if (!rawMetar) return 'VFR';
+    const visMatch = rawMetar.match(/\b(\d+(?:\/\d+)?)\s*SM\b/);
+    let visSm = 10;
+    if (visMatch) {
+      const parts = visMatch[1].split('/');
+      visSm = parts.length === 2 ? (Number(parts[0]) / Number(parts[1])) : Number(parts[0]);
+    }
+    const ceilMatches = [...rawMetar.matchAll(/\b(?:BKN|OVC|VV)(\d{3})\b/g)];
+    const minCeilFt = ceilMatches.length ? Math.min(...ceilMatches.map(m => parseInt(m[1], 10) * 100)) : 99999;
+    if (minCeilFt < 500 || visSm < 1) return 'LIFR';
+    if (minCeilFt < 1000 || visSm < 3) return 'IFR';
+    if (minCeilFt <= 3000 || visSm <= 5) return 'MVFR';
+    return 'VFR';
+  }
+
+  async function fetchNwsMetarFallback(lat, lon, signal) {
+    const isLikelyUS = lat >= 18 && lat <= 72 && lon >= -170 && lon <= -65;
+    if (!isLikelyUS) return null;
+    try {
+      const hdrs = { 'User-Agent': 'PawCastFieldStation/6.0' };
+      const opts = signal ? { headers: hdrs, signal } : { headers: hdrs };
+      const pRes = await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, opts);
+      if (!pRes.ok) return null;
+      const pJson = await pRes.json();
+      const stationsUrl = pJson.properties && pJson.properties.observationStations;
+      if (!stationsUrl) return null;
+      const sRes = await fetch(stationsUrl, opts);
+      if (!sRes.ok) return null;
+      const sJson = await sRes.json();
+      const features = Array.isArray(sJson.features) ? sJson.features.slice(0, 4) : [];
+      if (!features.length) return null;
+
+      const first = features[0];
+      const icao = first.properties.stationIdentifier;
+      const obsRes = await fetch(`https://api.weather.gov/stations/${encodeURIComponent(icao)}/observations/latest`, opts);
+      if (!obsRes.ok) return null;
+      const obsJson = await obsRes.json();
+      const rawMetar = obsJson.properties && obsJson.properties.rawMessage ? obsJson.properties.rawMessage.trim() : '';
+      if (!rawMetar) return null;
+
+      return {
+        source: 'NOAA NWS METAR (Local Direct)',
+        activeStation: {
+          icao,
+          name: first.properties.name || icao,
+          distanceNm: null,
+          fltCat: inferFlightCategoryFromMetar(rawMetar),
+          rawMetar
+        },
+        datisStation: null,
+        datis: null,
+        nearbyAirports: features.map(f => ({
+          icao: f.properties.stationIdentifier,
+          name: f.properties.name || f.properties.stationIdentifier,
+          distanceNm: null,
+          fltCat: 'VFR'
+        }))
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function loadAviationAtis(loc, requestedIcao = '') {
+    if (!el.atisMetarText || !loc) return;
+    stopAtisSpeechReadout();
+
+    if (appState._atisAbortController) {
+      try { appState._atisAbortController.abort(); } catch (_) { /* ignore */ }
+    }
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    appState._atisAbortController = ctrl;
+    const signal = ctrl ? ctrl.signal : undefined;
+    const reqId = (appState._atisReqSeq = (appState._atisReqSeq || 0) + 1);
+
+    if (el.atisStationTitle) {
+      el.atisStationTitle.textContent = requestedIcao
+        ? `Tuning ${requestedIcao} aviation broadcast…`
+        : `Tuning nearest airport to ${loc.name}…`;
+    }
+    if (el.atisInfoPill) el.atisInfoPill.textContent = 'SYNCING…';
+
+    let payload = null;
+    // 1. Try Netlify Serverless Function (provides full FAA D-ATIS + global NOAA AWC METAR)
+    if (typeof window !== 'undefined' && window.location && /^https?:$/.test(window.location.protocol)) {
+      try {
+        const q = `/.netlify/functions/atis?lat=${encodeURIComponent(loc.lat.toFixed(4))}&lon=${encodeURIComponent(loc.lon.toFixed(4))}${requestedIcao ? `&icao=${encodeURIComponent(requestedIcao)}` : ''}`;
+        const res = await fetch(q, signal ? { signal } : undefined);
+        if (res.ok) {
+          const ct = res.headers.get('content-type') || '';
+          if (ct.includes('application/json')) {
+            payload = await res.json();
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    if (reqId !== appState._atisReqSeq) return;
+
+    // 2. Local/standalone fallback via CORS-enabled NOAA api.weather.gov METAR
+    if (!payload || (!payload.activeStation && !payload.datis)) {
+      const nwsFallback = await fetchNwsMetarFallback(loc.lat, loc.lon, signal);
+      if (reqId !== appState._atisReqSeq) return;
+      if (nwsFallback) payload = nwsFallback;
+    }
+
+    renderAviationAtis(payload, loc, requestedIcao);
+  }
+
+  function renderAviationAtis(payload, loc, requestedIcao = '') {
+    if (!el.atisMetarText) return;
+    if (!payload || (!payload.activeStation && !payload.datis)) {
+      if (el.atisStationTitle) el.atisStationTitle.textContent = `No nearby aviation METAR/ATIS station found for ${loc.name}`;
+      if (el.atisInfoPill) el.atisInfoPill.textContent = 'UNAVAILABLE';
+      if (el.atisSourceTag) el.atisSourceTag.textContent = 'Live on Netlify';
+      if (el.atisDatisBlock) el.atisDatisBlock.classList.add('hidden');
+      el.atisMetarText.textContent = 'Live FAA D-ATIS & global ICAO METAR require the Netlify function (live at pawcast-xm.netlify.app) or a US NOAA observation station.';
+      appState._atisSpeakText = '';
+      if (el.atisNearbyChips) el.atisNearbyChips.innerHTML = '';
+      if (el.atisLiveatcLink) {
+        el.atisLiveatcLink.href = 'https://www.liveatc.net/';
+        if (el.atisLiveatcLabel) el.atisLiveatcLabel.textContent = 'LiveATC.net';
+      }
+      return;
+    }
+
+    const active = payload.activeStation || payload.datisStation;
+    const datisSt = payload.datisStation || active;
+    const primaryIcao = (datisSt && datisSt.icao) || (active && active.icao) || requestedIcao || '';
+    const fltCat = ((active && active.fltCat) || 'VFR').toUpperCase();
+
+    if (el.atisFltcatPill) {
+      el.atisFltcatPill.textContent = fltCat;
+      el.atisFltcatPill.className = `atis-fltcat-pill fltcat-${fltCat.toLowerCase()}`;
+    }
+    if (el.atisSourceTag) {
+      el.atisSourceTag.textContent = payload.source || 'NOAA / FAA';
+    }
+
+    const distStr = active && typeof active.distanceNm === 'number' ? ` · ${active.distanceNm} nm` : '';
+    if (el.atisStationTitle && active) {
+      el.atisStationTitle.textContent = `${active.icao} — ${active.name}${distStr}`;
+    }
+
+    // D-ATIS broadcast block (when available)
+    if (Array.isArray(payload.datis) && payload.datis.length > 0) {
+      const codes = [...new Set(payload.datis.map(d => d.code).filter(Boolean))];
+      if (el.atisInfoPill) {
+        el.atisInfoPill.textContent = codes.length
+          ? `${datisSt.icao} · INFO ${codes.join('/')}`
+          : `${datisSt.icao} · D-ATIS`;
+      }
+      const combinedText = payload.datis
+        .map(d => (payload.datis.length > 1 ? `[${(d.type || 'ATIS').toUpperCase()}] ${d.datis}` : d.datis))
+        .join('\n\n');
+      if (el.atisDatisText) el.atisDatisText.textContent = combinedText;
+      if (el.atisDatisBlock) el.atisDatisBlock.classList.remove('hidden');
+      appState._atisSpeakText = payload.datis[0].datis;
+    } else {
+      if (el.atisInfoPill) el.atisInfoPill.textContent = `${primaryIcao} · METAR`;
+      if (el.atisDatisBlock) el.atisDatisBlock.classList.add('hidden');
+      appState._atisSpeakText = active && active.rawMetar ? active.rawMetar : '';
+    }
+
+    el.atisMetarText.textContent = (active && active.rawMetar)
+      ? active.rawMetar
+      : 'METAR unavailable for this station.';
+
+    if (el.atisLiveatcLink) {
+      el.atisLiveatcLink.href = primaryIcao
+        ? `https://www.liveatc.net/search/?icao=${encodeURIComponent(primaryIcao)}`
+        : 'https://www.liveatc.net/';
+      if (el.atisLiveatcLabel) {
+        el.atisLiveatcLabel.textContent = primaryIcao ? `LiveATC (${primaryIcao})` : 'LiveATC Audio';
+      }
+    }
+
+    // Nearby airport switcher chips
+    if (el.atisNearbyChips && Array.isArray(payload.nearbyAirports)) {
+      el.atisNearbyChips.innerHTML = payload.nearbyAirports.map(ap => {
+        const isSel = active && ap.icao === active.icao;
+        const dist = typeof ap.distanceNm === 'number' ? ` · ${ap.distanceNm}nm` : '';
+        return `<button type="button" class="atis-airport-chip ${isSel ? 'is-active' : ''}" data-icao="${escapeHtml(ap.icao)}" title="${escapeHtml(ap.name)}">${escapeHtml(ap.icao)}${dist}</button>`;
+      }).join('');
+      el.atisNearbyChips.querySelectorAll('.atis-airport-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playHardwareClick(720);
+          loadAviationAtis(appState.location, btn.dataset.icao);
+        });
+      });
+    }
+  }
+
   function capitalize(s) {
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
   }
@@ -4694,7 +5032,9 @@
       getLunarPhase,
       saveWeatherCache,
       loadWeatherCache,
-      evaluatePackVerdicts
+      evaluatePackVerdicts,
+      formatAtisForSpeech,
+      inferFlightCategoryFromMetar
     };
   }
 

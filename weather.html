@@ -205,6 +205,7 @@
       <a href="#section-radar" class="quick-nav-link" data-section="section-radar">Radar</a>
       <a href="#allergy-monitor-panel" class="quick-nav-link" data-section="allergy-monitor-panel">Air &amp; Pollen</a>
       <a href="#section-details" class="quick-nav-link" data-section="section-details">Details</a>
+      <a href="#section-atis" class="quick-nav-link" data-section="section-atis">ATIS</a>
     </nav>
 
     <!-- MAIN CONTENT -->
@@ -878,6 +879,57 @@
             <span id="metric-baro-sub" class="sensor-sub">Loading…</span>
           </div>
         </div>
+      </section>
+
+      <!-- ROW 6: AVIATION METEOROLOGY — LOCAL D-ATIS, METAR & LIVEATC -->
+      <section id="section-atis" class="panel atis-panel span-full" aria-label="Local aviation ATIS and METAR weather">
+        <div class="panel-header-row">
+          <div>
+            <span class="panel-code">AVIATION METEOROLOGY · D-ATIS &amp; METAR</span>
+            <h2 class="panel-heading">Local Airport ATIS &amp; Flight Weather</h2>
+          </div>
+          <div class="atis-badges-row">
+            <span id="atis-fltcat-pill" class="atis-fltcat-pill fltcat-vfr" title="FAA Flight Category (VFR, MVFR, IFR, LIFR)">VFR</span>
+            <span id="atis-info-pill" class="mono-tag" title="Current ATIS Information Letter">SYNCING…</span>
+            <span id="atis-source-tag" class="mono-tag">NOAA / FAA</span>
+          </div>
+        </div>
+
+        <div class="atis-toolbar">
+          <div class="atis-station-meta">
+            <strong id="atis-station-title" class="atis-station-title">Tuning nearest reporting airport…</strong>
+            <div id="atis-nearby-chips" class="atis-nearby-chips" role="group" aria-label="Nearby reporting airports"></div>
+          </div>
+          <div class="atis-audio-actions">
+            <button id="atis-speak-btn" type="button" class="hw-pill-switch atis-speak-btn" aria-pressed="false" title="Read the live ATIS/METAR aloud with VHF radio cadence in your browser">
+              <span id="atis-speak-icon" aria-hidden="true">▶</span>
+              <span id="atis-speak-label">Play VHF Readout</span>
+            </button>
+            <a id="atis-liveatc-link" href="https://www.liveatc.net/" target="_blank" rel="noopener noreferrer" class="gov-dispatch-link atis-liveatc-link" title="Open live ATC &amp; ATIS radio feeds for this airport on LiveATC.net">
+              <span aria-hidden="true">📻</span>
+              <span id="atis-liveatc-label">LiveATC Audio</span>
+              <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" stroke-width="2.5" fill="none" aria-hidden="true">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <div id="atis-broadcast-box" class="atis-broadcast-box" aria-live="polite">
+          <div id="atis-datis-block" class="atis-teletype-block hidden">
+            <div class="atis-block-label">DIGITAL ATIS BROADCAST (FAA D-ATIS)</div>
+            <pre id="atis-datis-text" class="atis-teletype-text"></pre>
+          </div>
+          <div id="atis-metar-block" class="atis-teletype-block">
+            <div class="atis-block-label">RAW AVIATION METAR</div>
+            <pre id="atis-metar-text" class="atis-teletype-text">Waiting for nearest airport observation…</pre>
+          </div>
+        </div>
+
+        <p class="atis-footnote">
+          <strong>Audio note:</strong> LiveATC.net prohibits direct stream hotlinking/iframe embeds, so <em>LiveATC Audio</em> opens the official live ATC &amp; ATIS feed page for this airport. Use <em>Play VHF Readout</em> to hear the live ATIS/METAR broadcast synthesized locally in your browser.
+        </p>
       </section>
 
     </main>

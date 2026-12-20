@@ -239,6 +239,24 @@ test('evaluatePackVerdicts: 50-dog stress test & malformed entry resilience', ()
   assert.ok(elapsed < 100, `50-dog evaluation should be fast (<100ms), took ${elapsed}ms`);
 });
 
+test('formatAtisForSpeech: expands aviation shorthand for VHF speech synthesis', () => {
+  const raw = 'DEN ARR INFO B 1453Z. 16011KT 10SM BKN150 A2990. EXPC ILS RWY 16R.';
+  const spoken = api.formatAtisForSpeech(raw);
+  assert.ok(spoken.includes('Information Bravo'), `Expected Information Bravo, got: ${spoken}`);
+  assert.ok(spoken.includes('1453 Zulu'));
+  assert.ok(spoken.includes('wind 160 at 11 knots'));
+  assert.ok(spoken.includes('10 statute miles visibility'));
+  assert.ok(spoken.includes('altimeter 2 9 9 0'));
+  assert.ok(spoken.includes('Runway 16R'));
+});
+
+test('inferFlightCategoryFromMetar: classifies VFR, MVFR, IFR, LIFR accurately', () => {
+  assert.equal(api.inferFlightCategoryFromMetar('KBJC 201245Z 24006KT 10SM CLR 12/M12 A2988'), 'VFR');
+  assert.equal(api.inferFlightCategoryFromMetar('KDEN 201245Z 18012KT 4SM BKN020 04/01 A2992'), 'MVFR');
+  assert.equal(api.inferFlightCategoryFromMetar('KJFK 201245Z 09015KT 2SM OVC008 06/05 A2975'), 'IFR');
+  assert.equal(api.inferFlightCategoryFromMetar('KSFO 201245Z 28008KT 1/2SM VV002 10/10 A3001'), 'LIFR');
+});
+
 test('pawcast.html standalone bundle integrity (inlined CSS/JS, no dangling links)', () => {
   const fs = require('node:fs');
   const bundlePath = path.resolve(__dirname, '..', 'pawcast.html');
