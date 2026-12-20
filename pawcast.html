@@ -3864,6 +3864,27 @@ body.is-night-mode .visual-backdrop {
   padding: 2px 6px;
 }
 
+.shortcuts-legend {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.kbd-chip {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel-recessed);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
   </style>
 </head>
 <body class="theme-default">
@@ -4004,6 +4025,13 @@ body.is-night-mode .visual-backdrop {
             <span aria-hidden="true">💾</span>
             <span>Save Local HTML</span>
           </button>
+        </div>
+
+        <div class="setting-item">
+          <span class="mono-label">Shortcuts:</span>
+          <span class="shortcuts-legend" aria-label="Keyboard shortcuts: slash to search, R to refresh, U to toggle units, left and right arrows to scrub 24-hour chart">
+            <kbd class="kbd-chip">/</kbd> Search · <kbd class="kbd-chip">R</kbd> Refresh · <kbd class="kbd-chip">U</kbd> °F/°C · <kbd class="kbd-chip">←/→</kbd> 24-Hr
+          </span>
         </div>
 
         <div class="setting-item">

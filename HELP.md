@@ -98,3 +98,18 @@ Estimates ground surface temperatures using ambient temperature, UV index, dayli
 - **No Sound When Clicking Toggles:** Ambient sound and hardware clicks default to **Off** to respect browser autoplay policies. Open **Options → Weather Audio: On** to enable sound.
 - **GPS Location Fails:** Ensure location permissions are granted in your browser settings and that the page is served via `https://` or `http://localhost` rather than `file://`.
 - **Background Tab Countdown:** Auto-refresh uses wall-clock timestamps; if your browser suspends background tabs, PawCast automatically checks elapsed time and refreshes as soon as you return to the tab.
+
+
+---
+
+## Keyboard Shortcuts, Pack Check & Offline Cache
+
+- **Keyboard Shortcuts (outside text fields & modals):**
+  - `/` — Jump straight to the city/ZIP search box.
+  - `R` — Trigger an immediate weather & radar refresh.
+  - `U` — Toggle between Imperial (`°F / mph`) and Metric (`°C / km/h`).
+  - `←` / `→` (when the 24-Hour chart is focused) — Scrub hour-by-hour through the 24-hour temperature & pavement telemetry timeline.
+  - `Esc` — Close any open modal, Options drawer, or allergen popover.
+- **Multi-Dog Pack Check:** Whenever 2 or more dogs are saved, the Instant Walk Verdict strip displays a **Pack Check** row comparing every dog's status (`Good`, `Coat Advised`, `Frosty`, `Warm`, `Pollen Watch`, `Alert`). Click any dog badge to switch active telemetry in one click.
+- **24-Hour Waveform Scrubber:** Hover or drag directly across the 24-Hour temperature curve to glide the amber reticle and inspect exact air, feels-like, pavement, rain, wind, and UV values in real time.
+- **Offline Fallback Cache:** PawCast caches up to 8 recent cities in `localStorage` for 6 hours. If you lose connectivity or an API rate-limits, PawCast displays your last-known reading with a clear timestamped banner and a **Retry Now** button.

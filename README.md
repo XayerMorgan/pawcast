@@ -10,9 +10,12 @@
 
 - **Current Weather Hero & Atmospheric Summary** — Live temperature, daily high/low, sky condition, geographic coordinates, dynamic day/night illustrated backdrops, feels-like temperature, humidity & dew point, wind & gusts, sunrise/sunset times, and a one-click real-time allergy/AQI status bar.
 - **Thermodynamic Pavement & Dog Walk Check** — Estimates sun-baked asphalt and lawn surface temperatures from ambient air temperature, UV solar irradiance, day/night state, and wind cooling, flagging freeze/road-salt hazards (`< 32°F`), warm blacktop (`≥ 105°F`), and paw-burn danger (`≥ 125°F`).
-- **Multi-Dog Pack Roster & Personalized Thresholds** — Maintain multiple dog profiles (size, coat type, brachycephalic/flat-faced snout, pollen sensitivity, and age group) with instant one-click switching in the sub-header, automatic `localStorage` persistence, and JSON backup export.
-- **Rolling 7-Day Weather, Pollen & Walk Almanac** — Guaranteed 7-day daily outlook displaying high/low temperatures, rain probability, peak wind, daily dominant allergen/pollen tier, and personalized walk status badges, paired with a **Best Hours Outdoors Today** recommendation strip.
-- **24-Hour Horizon SVG Chart & Scroller** — Custom cubic-Bézier temperature curve with precipitation probability bars, color-coded safety data nodes, and horizontally scrollable hourly forecast cards.
+- **Instant Walk Verdict & Multi-Dog Pack Check** — One-glance walkability banner with live air/pavement readouts, 1-click **Best Window** jump, and a side-by-side **Pack Check** strip showing every saved dog's status (`Good`, `Coat Advised`, `Frosty`, `Warm`, `Pollen Watch`, `Alert`) with 1-click profile switching.
+- **Multi-Dog Pack Roster & Personalized Thresholds** — Maintain multiple dog profiles (size, coat type, brachycephalic/flat-faced snout, pollen sensitivity, and age group) with instant switching, automatic `localStorage` persistence, undoable deletion, and JSON/standalone HTML backup export.
+- **Rolling 7-Day Weather, Pollen & Walk Almanac** — Guaranteed 7-day daily outlook displaying high/low temperatures, rain probability, peak wind (`mph`/`km/h`), daily dominant allergen/pollen tier, and personalized walk status badges, paired with a **Best Walk Hours Today** recommendation strip.
+- **Live-Scrubbable 24-Hour Horizon SVG Chart** — Custom cubic-Bézier temperature curve with precipitation probability bars and an O(1) hover/drag/keyboard (`←`/`→`) waveform reticle that updates air, feels-like, pavement, rain, wind, and UV telemetry in real time.
+- **Offline Resilience & Race-Safe Fetching** — Network-First Service Worker (`sw.js`), `AbortController` + request-sequence guards against out-of-order responses, and a 6-hour `localStorage` last-known weather cache with timestamped offline fallback.
+- **Keyboard Shortcuts** — `/` focuses city search, `R` refreshes live telemetry, `U` toggles `°F / mph` ↔ `°C / km/h`, and `←`/`→` scrubs the 24-hour chart.
 - **Live Doppler Precipitation Radar** — Interactive Leaflet map on Esri World Dark Gray cartography overlaying RainViewer past and nowcast radar frames (zoom levels 3–7) with animated playback and frame timestamps.
 - **4-Channel Pollen Spectrum, EPA AQI & Field Manual** — Tracks Grass, Tree, Ragweed/Weed, and Fungal Mold indices (`0–10` scale) alongside US EPA AQI, `PM2.5`, `PM10`, and ground-level Ozone (`O₃`), complete with hover popovers and an expandable, filterable 8-card **Allergen Guide**.
 - **Procedural Web Audio Soundscape** — Zero external audio assets; synthesizes real-time rain, wind-speed-modulated breeze, daytime songbirds, evening crickets, radar sonar pings, and tactile hardware switch clicks via the browser Web Audio API.
@@ -37,11 +40,16 @@ cd pawcast
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000` in any modern browser.
+Then open `http://localhost:8000/weather.html` in any modern browser.
 
-### Option 2: Direct File Open
+### Option 2: Portable Single-File HTML (`pawcast.html`)
 
-You can also open `index.html` directly in Chrome, Firefox, Safari, or Edge (`file://`), though browser GPS geolocation works most reliably over `localhost` or `https://`.
+Open `pawcast.html` directly in Chrome, Firefox, Safari, or Edge (`file://`) — all CSS, JS, and optimized WebP imagery are inlined into a single portable file. Rebuild it after edits and run the zero-dependency test suite with:
+
+```bash
+python build_single_html.py
+node tests/core.test.js
+```
 
 ---
 
@@ -72,12 +80,17 @@ All live telemetry is fetched directly in the browser from free, keyless public 
 
 ```text
 pawcast/
-├── index.html               # Application markup, ARIA landmarks, modals & allergen reference drawer
+├── weather.html             # Application markup, ARIA landmarks, modals & allergen reference drawer
 ├── styles.css               # Braun/NOAA industrial design system, themes & responsive grid
-├── app.js                   # Telemetry fetchers, safety/pollen models, SVG chart, radar & Web Audio engine
+├── app.js                   # Telemetry fetchers, safety/pollen models, SVG scrubber, radar & Web Audio
+├── sw.js                    # Network-First Service Worker with offline shell fallback
+├── pawcast.html             # Self-contained portable single-file HTML bundle
+├── build_single_html.py     # Idempotent single-file bundler & asset optimizer
+├── tests/
+│   └── core.test.js         # Zero-dependency Node.js unit & bundle integrity test suite
 ├── pawcast_logo.png         # Application icon and brand emblem
-├── field_station_day.jpg    # Hero weather card daytime backdrop illustration
-├── field_station_night.jpg  # Hero weather card nighttime backdrop illustration
+├── field_station_day.webp   # Hero weather card daytime backdrop (with .jpg fallback)
+├── field_station_night.webp # Hero weather card nighttime backdrop (with .jpg fallback)
 ├── HELP.md                  # End-user help guide, controls walkthrough & FAQ
 └── docs/
     └── PROJECT_FACTS.md     # Technical specification, algorithms, APIs & state schema

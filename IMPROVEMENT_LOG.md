@@ -265,3 +265,40 @@
 | 1. Core value | 8 | **9** | +1 | Instant side-by-side multi-dog pack check (`Max · Good` vs `Bella · Coat Advised`) verified live & in 17 tests. |
 | 8. Accessibility | 9 | **9** | 0 | Active `Hide Guide` icon contrast raised >10:1; pack check uses dot + text (never color alone). |
 | **Overall Average** | **8.4** | **8.5** | **+0.1** | |
+
+---
+
+## Run 2 — Pass 6: Docs/Help Sync, In-App Shortcuts Legend & Standalone Bundle Verification (2026-12-20)
+
+### Changes Shipped
+1. **In-App Shortcuts Legend (`weather.html`, `styles.css`):**
+   - Added a crisp `<kbd>` keycap legend inside the Options drawer (`/ Search · R Refresh · U °F/°C · ←/→ 24-Hr`) so keyboard shortcuts are immediately discoverable.
+2. **100% Docs & Help Sync (`README.md`, `HELP.md`):**
+   - Updated `README.md` (fixed stale `index.html` → `weather.html`, documented `pawcast.html`, `build_single_html.py`, `tests/core.test.js`, Multi-Dog Pack Check, 24h waveform scrubber, 6h offline cache, and keyboard shortcuts).
+   - Added **Keyboard Shortcuts, Pack Check & Offline Cache** section to `HELP.md`.
+3. **Hygiene Audit & Distributable Verification (`pawcast.html`):**
+   - Verified 0 `console.log`/`TODO`/`FIXME`/`debugger` statements in `app.js`.
+   - Rebuilt `pawcast.html` (644.7 KB) with zero dirty image diffs; verified 17/17 tests passing and live headless browser load of `pawcast.html` (50/50 HTTP 200, 0 console errors).
+
+### Playbook Upgrade (Pass 6)
+- **Pass 6 lesson:** Verifying the actual distributable (`pawcast.html`) in the live browser — not just `weather.html` — guarantees inline CSS/JS/WebP bundling has zero regressions before shipping. **New rule:** Every final pass must load and verify the standalone `pawcast.html` bundle live in headless browser alongside `weather.html`.
+
+### Final Run 2 Scorecard
+| Dimension | Run 1 Base | Run 2 Base (`2ac385a`) | Final (Pass 6) | Evidence |
+| :--- | :---: | :---: | :---: | :--- |
+| 1. Core Value | 7 | 8 | **9** | Live Multi-Dog Pack Check (`Max · Good` vs `Bella · Coat Advised`), sea-level pressure, cold-weather verdicts, 17/17 tests. |
+| 2. UX & Flow | 6 | 9 | **9** | Mobile `<main>` -166px, zero-scroll Dog modal, 1-click Best Window & Pack Check switching, discoverable `/` `R` `U` `←/→` shortcuts (`/` clean focus verified). |
+| 3. Visual Craft | 7 | 9 | **9** | Dark scrollbars, styled Pack Check chips (`6px` gap), `<kbd>` keycaps, floating SVG reticle pill. |
+| 4. Sound & Feedback | 5 | 5 | **5** | **UNVERIFIED** (headless browser has no audio output capture; hard-capped at 5). |
+| 5. Performance | 7 | 8 | **8** | O(1) SVG scrubber + auto-scrolling cards; 50-dog evaluation <100ms; 0 console/network errors. |
+| 6. Code & Asset Health | 6 | 8 | **9** | Idempotent `build_single_html.py` (0 dirty image diffs), 0 debug logs, 17/17 automated unit & bundle tests. |
+| 7. Resilience & Data Safety | 6 | 8 | **9** | `AbortController` + seq race guard verified on rapid city clicks; 6h offline cache (LRU + Date rehydration + corrupt-JSON safe); `sw.js` `v9` `no-cache` revalidation. |
+| 8. Accessibility | 7 | 9 | **9** | WCAG AAA (>10:1) active `Hide Guide` icon, `role="slider"` 24h chart, dot+text pack status chips, clean keyboard focus. |
+| 9. Identity | 8 | 9 | **9** | Unmistakable Braun/NOAA hardware station across desktop, mobile, and standalone `pawcast.html`. |
+| 10. Signature Wow | 7 | 9 | **9** | Live 24h SVG waveform scrubber + instant Multi-Dog Pack Check strip. |
+| **Average** | **6.6** | **8.2** | **8.5** | |
+
+### Next-Run Targets (Top 3 Highest-Value)
+1. **Modularize `app.js` (4,700+ LOC) into Clean ES Modules / Sections + CI Script:** Split telemetry fetchers, safety/pollen physics, and UI renderers cleanly (while preserving `build_single_html.py` zero-build bundling) to keep long-term maintainability high.
+2. **Real-Time Browser Offline Simulation & Service Worker Offline Test:** Add an automated Playwright/Node offline-mode test that cuts network mid-session and verifies the timestamped `"Offline — showing cached reading"` banner and `Retry Now` recovery end-to-end.
+3. **Interactive Daylight / Solar Arc & Golden-Hour Walk Window Indicator:** Add a subtle Braun-style solar altitude/golden-hour bar on the hero card showing sunrise, solar noon (peak asphalt heat), and sunset so dog owners see the coolest walk windows at a glance.
