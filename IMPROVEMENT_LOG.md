@@ -205,3 +205,35 @@
 1. **Multi-Dog Side-by-Side Pack Comparison Strip:** When 2+ dogs are saved, show a compact 1-line pack status comparison under the Walk Verdict (e.g., `Max: Good · Bella (Flat-faced): Caution`) so owners don't have to switch profiles to spot a risk for their most sensitive dog.
 2. **Offline / Stale-Data Graceful Banner & Cached Last-Known Weather:** Persist the last successful weather payload per city in `localStorage` with a clear `"Offline — showing cached reading from 7:42 AM"` banner when network requests fail, plus abort stale in-flight NOAA/Open-Meteo fetches via `AbortController`.
 3. **Auto-Scroll Active Hourly Card on SVG Scrub + Audio Output Verification:** Keep the matching `.hour-card` scrolled into view smoothly when scrubbing past visible hours on the SVG chart, fix the subtle `/` key insertion edge case if triggered rapidly, and verify Web Audio synth levels on a live audio-capable device.
+
+---
+
+## Run 2 — Pass 4: Resilience (AbortController + Offline Cache), Idempotent Build & Scrubber Auto-Scroll (2026-12-20)
+- **Run 2 Baseline Anchor:** `BASELINE_SHA=2ac385a` | **Verify Command:** `node --check app.js; python build_single_html.py; node tests/core.test.js`
+
+### Hypotheses & Shipped Changes
+1. **Pain Killer — Race Guard & 6-Hour Offline Weather Cache (`app.js`, `tests/core.test.js`):**
+   - Added `AbortController` + monotonic `_weatherReqSeq` guard to `loadWeatherForLocation`, `fetchOpenMeteoData`, `fetchNWSData`, and `fetchAirQualityData` so rapid city switches or source toggles never overwrite newer weather with stale responses.
+   - Added `saveWeatherCache` / `loadWeatherCache` (6-hour TTL, 8-city LRU cap, automatic `Date` rehydration, corrupt-JSON resilience) with a clear timestamped offline banner + Retry button when live fetch fails.
+2. **Foundation — Idempotent Build Pipeline (`build_single_html.py`):**
+   - Skipped re-encoding already-sized `≤960px` `.jpg`/`.webp` station backdrops, eliminating repeated JPEG generation loss and dirty image diffs in `git status`.
+3. **UX Polish — Scrubber Auto-Scroll & `/` Focus Deferral (`app.js`):**
+   - Auto-scrolled the active `.hour-card` smoothly into view inside `#hourly-scroller` during `#hourly-svg` hover/drag/keyboard scrubbing.
+   - Deferred `/` search focus by one `requestAnimationFrame` so Chromium/Electron `keypress` never inserts a stray `"/"`.
+
+### Verification Evidence
+- `node --check app.js` exit 0; `python build_single_html.py` exit 0 with **0 dirty `.jpg`/`.webp` files** in `git status --short`; `node tests/core.test.js` **15/15 PASS** (including offline round-trip Date rehydration, >6h expiry, corrupt JSON, and 12→8 LRU cap).
+- Headless browser verification (`localhost:8842/weather.html`, 0 console errors):
+  - Rapid `London` → `Tokyo` → `New York` (~150 ms apart) settled cleanly on `New York` (`40.71°N, 74.01°W`, `33°`), 0 stale overwrites.
+  - Hovering `#hourly-svg` at ~75% (`3AM · 39°`) auto-scrolled `.hour-card.is-selected` cleanly into `#hourly-scroller` (`x=439` inside `[85..920]`).
+  - `/` focus deferral to be re-verified alongside Pass 5 live check.
+
+### Playbook Upgrade (Pass 4)
+- **Pass 4 lesson:** Calling `input.focus()` synchronously inside a `keydown` handler allows the subsequent `keypress`/`textInput` event to type the shortcut character into the newly focused input in Chromium/Electron. **New rule:** Always defer focus changes triggered by character shortcuts (`/`) with `requestAnimationFrame` after `e.preventDefault()`.
+
+### Scorecard After Pass 4
+| Dimension | Run 2 Base | Pass 4 | Delta | Evidence |
+| :--- | :---: | :---: | :---: | :--- |
+| 6. Code & Asset Health | 8 | **9** | +1 | Idempotent `build_single_html.py` (zero image re-encoding diffs) + 15/15 unit tests. |
+| 7. Resilience & Data Safety | 8 | **9** | +1 | Verified rapid-switch `AbortController` race protection + 6-hour offline cache with corrupt-JSON & LRU tests. |
+| **Overall Average** | **8.2** | **8.4** | **+0.2** | (All other dimensions held steady at 8.2 baseline levels.) |

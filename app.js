@@ -998,9 +998,13 @@
       if (!openModal && !isEditable && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (e.key === '/') {
           e.preventDefault();
+          e.stopPropagation();
           if (el.locationInput) {
-            el.locationInput.focus();
-            el.locationInput.select();
+            // Defer focus one frame so the '/' keypress never lands inside the input
+            window.requestAnimationFrame(() => {
+              el.locationInput.focus();
+              el.locationInput.select();
+            });
           }
           return;
         }
@@ -1979,11 +1983,20 @@
 
     updateRadarCenter(loc.lat, loc.lon);
 
+    // Abort any superseded in-flight weather request & guard against out-of-order responses
+    if (appState._weatherAbortController) {
+      try { appState._weatherAbortController.abort(); } catch (_) { /* ignore */ }
+    }
+    const abortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    appState._weatherAbortController = abortCtrl;
+    const signal = abortCtrl ? abortCtrl.signal : undefined;
+    const reqId = (appState._weatherReqSeq = (appState._weatherReqSeq || 0) + 1);
+
     try {
       let data = null;
       let omError = null;
-      const aqPromise = fetchAirQualityData(loc.lat, loc.lon);
-      const omPromise = fetchOpenMeteoData(loc.lat, loc.lon).catch((e) => {
+      const aqPromise = fetchAirQualityData(loc.lat, loc.lon, signal);
+      const omPromise = fetchOpenMeteoData(loc.lat, loc.lon, signal).catch((e) => {
         omError = e;
         return null;
       });
@@ -1992,9 +2005,10 @@
 
       if (appState.source === 'nws' && isLikelyUS) {
         const [nwsData, omData] = await Promise.all([
-          fetchNWSData(loc.lat, loc.lon),
+          fetchNWSData(loc.lat, loc.lon, signal),
           omPromise
         ]);
+        if (reqId !== appState._weatherReqSeq) return;
         if (nwsData) {
           if (omData) {
             if (nwsData.daily.length < 7) {
@@ -2024,11 +2038,13 @@
 
       if (!data) {
         data = await omPromise;
+        if (reqId !== appState._weatherReqSeq) return;
         if (data) {
           el.activeSourceName.textContent = 'Open-Meteo + CAMS Air Quality + RainViewer';
         } else if (isLikelyUS) {
           // Automatic fallback to NOAA NWS when Open-Meteo is rate-limited (429) or unreachable
-          const nwsFallback = await fetchNWSData(loc.lat, loc.lon);
+          const nwsFallback = await fetchNWSData(loc.lat, loc.lon, signal);
+          if (reqId !== appState._weatherReqSeq) return;
           if (nwsFallback) {
             data = nwsFallback;
             el.activeSourceName.textContent = 'NOAA / NWS (Auto-Fallback) + RainViewer';
@@ -2036,16 +2052,23 @@
         }
       }
 
+      if (reqId !== appState._weatherReqSeq) return;
       if (!data) {
         const err = omError || new Error('All weather sources failed');
         throw err;
       }
 
-      appState.airQuality = await aqPromise;
+      const aqData = await aqPromise;
+      if (reqId !== appState._weatherReqSeq) return;
+
+      appState.airQuality = aqData;
       appState.weather = data;
       appState.selectedHourIdx = 0;
       appState.lastUpdatedAt = new Date();
       setStationSyncState('active');
+
+      // Persist last-known good reading for offline resilience (6-hour window)
+      saveWeatherCache(loc, data, aqData);
 
       if (el.lastUpdatedTag) {
         el.lastUpdatedTag.textContent = `Updated ${appState.lastUpdatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
@@ -2061,7 +2084,31 @@
         syncAmbientSoundscape();
       }
     } catch (err) {
+      if (reqId !== appState._weatherReqSeq || (err && err.name === 'AbortError')) return;
       console.error('Weather fetch error:', err);
+      const cached = loadWeatherCache(loc);
+      if (cached && cached.weather) {
+        appState.airQuality = cached.airQuality || null;
+        appState.weather = cached.weather;
+        appState.selectedHourIdx = 0;
+        appState.lastUpdatedAt = new Date(cached.savedAt);
+        setStationSyncState('error');
+        const cachedTimeStr = appState.lastUpdatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        if (el.lastUpdatedTag) el.lastUpdatedTag.textContent = `Cached ${cachedTimeStr}`;
+        renderAllWeatherData(cached.weather);
+        if (el.weatherStatusBanner) {
+          el.weatherStatusBanner.classList.remove('hidden');
+          el.weatherStatusBanner.classList.add('error');
+          if (el.weatherStatusText) {
+            el.weatherStatusText.textContent = `Offline or service unreachable — showing cached reading for ${loc.name} from ${cachedTimeStr}.`;
+          }
+          if (el.weatherRetryBtn) {
+            el.weatherRetryBtn.classList.remove('hidden');
+          }
+        }
+        return;
+      }
+
       setStationSyncState('error');
       if (el.lastUpdatedTag) el.lastUpdatedTag.textContent = 'No Data';
       const isRateLimited = err && err.status === 429;
@@ -2080,6 +2127,60 @@
           el.weatherRetryBtn.classList.remove('hidden');
         }
       }
+    }
+  }
+
+  const WEATHER_CACHE_KEY = 'pawcast_weather_cache_v1';
+  const WEATHER_CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000; // 6 hours
+
+  function getWeatherCacheLocKey(loc) {
+    if (!loc || typeof loc.lat !== 'number' || typeof loc.lon !== 'number') return null;
+    return `${loc.lat.toFixed(2)},${loc.lon.toFixed(2)}`;
+  }
+
+  function saveWeatherCache(loc, weather, airQuality) {
+    const key = getWeatherCacheLocKey(loc);
+    if (!key || !weather || !weather.current) return;
+    try {
+      const store = loadJSON(WEATHER_CACHE_KEY, {});
+      const cleanStore = (store && typeof store === 'object' && !Array.isArray(store)) ? store : {};
+      cleanStore[key] = {
+        savedAt: Date.now(),
+        weather,
+        airQuality: airQuality || null
+      };
+      // Keep at most 8 most-recently cached cities to keep localStorage lean
+      const keys = Object.keys(cleanStore);
+      if (keys.length > 8) {
+        keys.sort((a, b) => (cleanStore[b].savedAt || 0) - (cleanStore[a].savedAt || 0));
+        keys.slice(8).forEach(k => delete cleanStore[k]);
+      }
+      saveJSON(WEATHER_CACHE_KEY, cleanStore);
+    } catch (_) {
+      /* ignore quota/storage errors */
+    }
+  }
+
+  function loadWeatherCache(loc, nowMs = Date.now()) {
+    const key = getWeatherCacheLocKey(loc);
+    if (!key) return null;
+    try {
+      const store = loadJSON(WEATHER_CACHE_KEY, null);
+      if (!store || typeof store !== 'object' || !store[key]) return null;
+      const entry = store[key];
+      if (!entry.savedAt || (nowMs - entry.savedAt) > WEATHER_CACHE_MAX_AGE_MS) return null;
+      if (!entry.weather || !entry.weather.current || !Array.isArray(entry.weather.hourly) || !Array.isArray(entry.weather.daily)) {
+        return null;
+      }
+      // Rehydrate Date instances serialized to ISO strings in JSON
+      const weather = {
+        ...entry.weather,
+        hourly: entry.weather.hourly.map(h => ({ ...h, time: new Date(h.isoTime || h.time) })),
+        daily: entry.weather.daily.map(d => ({ ...d, date: new Date(d.isoDate ? `${d.isoDate}T12:00:00Z` : d.date) }))
+      };
+      return { savedAt: entry.savedAt, weather, airQuality: entry.airQuality || null };
+    } catch (_) {
+      return null;
     }
   }
 
@@ -2148,10 +2249,10 @@
     document.querySelectorAll('.aqi-cell').forEach(cell => cell.classList.add('is-unavailable'));
   }
 
-  async function fetchAirQualityData(lat, lon) {
+  async function fetchAirQualityData(lat, lon, signal) {
     try {
       const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm10,pm2_5,ozone,dust,grass_pollen,birch_pollen,ragweed_pollen,alder_pollen,mugwort_pollen,olive_pollen&hourly=us_aqi,grass_pollen,birch_pollen,ragweed_pollen,alder_pollen,mugwort_pollen,olive_pollen&forecast_days=7&timezone=auto`;
-      const res = await fetch(url);
+      const res = await fetch(url, signal ? { signal } : undefined);
       if (!res.ok) return null;
       const raw = await res.json();
       const current = raw.current || {};
@@ -2438,9 +2539,9 @@
     return { profile, overallStatus };
   }
 
-  async function fetchOpenMeteoData(lat, lon) {
+  async function fetchOpenMeteoData(lat, lon, signal) {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,weather_code,pressure_msl,surface_pressure,wind_speed_10m,uv_index,visibility,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset&forecast_days=8&timezone=auto`;
-    const res = await fetch(url);
+    const res = await fetch(url, signal ? { signal } : undefined);
     if (!res.ok) {
       const err = new Error(`Open-Meteo HTTP ${res.status}`);
       err.status = res.status;
@@ -2541,17 +2642,15 @@
     };
   }
 
-  async function fetchNWSData(lat, lon) {
+  async function fetchNWSData(lat, lon, signal) {
     try {
-      const pointRes = await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, {
-        headers: { 'User-Agent': 'PawCastFieldStation/6.0' }
-      });
+      const nwsOpts = { headers: { 'User-Agent': 'PawCastFieldStation/6.0' } };
+      if (signal) nwsOpts.signal = signal;
+      const pointRes = await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, nwsOpts);
       if (!pointRes.ok) return null;
       const pointData = await pointRes.json();
 
-      const hRes = await fetch(pointData.properties.forecastHourly, {
-        headers: { 'User-Agent': 'PawCastFieldStation/6.0' }
-      });
+      const hRes = await fetch(pointData.properties.forecastHourly, nwsOpts);
       if (!hRes.ok) return null;
       const hData = await hRes.json();
 
@@ -3664,11 +3763,22 @@
     }
 
     if (el.hourlyScroller) {
+      let activeCard = null;
       el.hourlyScroller.querySelectorAll('.hour-card').forEach(card => {
         const isSel = Number(card.dataset.hourIdx) === idx;
         card.classList.toggle('is-selected', isSel);
         card.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+        if (isSel) activeCard = card;
       });
+      // Keep active hour card horizontally visible inside scroller during scrubbing (no page jump)
+      if (activeCard && !scrollIntoView) {
+        const scroller = el.hourlyScroller;
+        const cardLeft = activeCard.offsetLeft;
+        const cardRight = cardLeft + activeCard.offsetWidth;
+        if (cardLeft < scroller.scrollLeft + 12 || cardRight > scroller.scrollLeft + scroller.clientWidth - 12) {
+          scroller.scrollTo({ left: Math.max(0, cardLeft - (scroller.clientWidth - activeCard.offsetWidth) / 2), behavior: 'smooth' });
+        }
+      }
     }
     updateHourInspector(appState.weather.hourly[idx], idx);
 
@@ -4522,7 +4632,9 @@
       classifyBarometricPressure,
       getWalkWindowCautionLabel,
       getDynamicWeatherTip,
-      getLunarPhase
+      getLunarPhase,
+      saveWeatherCache,
+      loadWeatherCache
     };
   }
 

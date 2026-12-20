@@ -169,6 +169,43 @@ test('getLunarPhase: returns complete, non-truncated phase names', () => {
   assert.ok(!/\b(Gib|Cres|Qtr)\b/.test(phase), `Unexpected abbreviated lunar phase: ${phase}`);
 });
 
+test('offline weather cache: round-trip rehydrates Date objects cleanly', () => {
+  const loc = { name: 'Denver', lat: 39.7392, lon: -104.9903 };
+  const sampleWeather = {
+    current: { tempC: 5.0, humidity: 47, windKmh: 8, isDay: true, uv: 1 },
+    hourly: [{ isoTime: '2026-12-20T07:00', time: new Date('2026-12-20T07:00'), tempC: 5.0 }],
+    daily: [{ isoDate: '2026-12-20', date: new Date('2026-12-20T12:00:00Z'), maxTempC: 10, minTempC: -2 }]
+  };
+  api.saveWeatherCache(loc, sampleWeather, { us_aqi: 42 });
+  const loaded = api.loadWeatherCache(loc);
+  assert.ok(loaded && loaded.weather, 'Expected cached weather to load');
+  assert.equal(loaded.weather.current.tempC, 5.0);
+  assert.equal(loaded.airQuality.us_aqi, 42);
+  assert.ok(loaded.weather.hourly[0].time instanceof Date);
+  assert.ok(loaded.weather.daily[0].date instanceof Date);
+});
+
+test('offline weather cache: rejects expired (>6h) and malformed/corrupt storage', () => {
+  const loc = { name: 'Denver', lat: 39.7392, lon: -104.9903 };
+  const expired = api.loadWeatherCache(loc, Date.now() + (7 * 60 * 60 * 1000));
+  assert.equal(expired, null, 'Cache older than 6h must expire');
+
+  // Corrupt JSON torture test
+  globalThis.localStorage.setItem('pawcast_weather_cache_v1', '{broken-json!!!');
+  assert.equal(api.loadWeatherCache(loc), null, 'Corrupt JSON must return null safely');
+
+  // LRU eviction cap (saving 12 cities keeps at most 8)
+  for (let i = 0; i < 12; i++) {
+    api.saveWeatherCache(
+      { name: `City${i}`, lat: 10 + i, lon: 20 + i },
+      { current: { tempC: i }, hourly: [], daily: [] },
+      null
+    );
+  }
+  const rawStore = JSON.parse(globalThis.localStorage.getItem('pawcast_weather_cache_v1'));
+  assert.ok(Object.keys(rawStore).length <= 8, `Expected <= 8 cached cities, got ${Object.keys(rawStore).length}`);
+});
+
 test('pawcast.html standalone bundle integrity (inlined CSS/JS, no dangling links)', () => {
   const fs = require('node:fs');
   const bundlePath = path.resolve(__dirname, '..', 'pawcast.html');

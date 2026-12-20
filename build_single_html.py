@@ -20,27 +20,36 @@ def optimize_assets() -> dict[str, bytes]:
     """Generate optimized WebP/JPEG hero images and PWA PNG icons."""
     generated: dict[str, bytes] = {}
 
-    # 1. Hero day/night images -> 960px wide WebP + optimized JPEG fallback
+    # 1. Hero day/night images -> reuse already-optimized 960px WebP/JPEG to prevent repeated generation loss
     for stem in ("field_station_day", "field_station_night"):
         src = ROOT / f"{stem}.jpg"
+        webp_path = ROOT / f"{stem}.webp"
         with Image.open(src) as img:
-            rgb = img.convert("RGB")
-            if rgb.width > 960:
+            needs_resize = img.width > 960
+            if needs_resize:
+                rgb = img.convert("RGB")
                 ratio = 960.0 / rgb.width
                 rgb = rgb.resize((960, max(1, int(rgb.height * ratio))), Image.Resampling.LANCZOS)
+                jpg_buf = io.BytesIO()
+                rgb.save(jpg_buf, format="JPEG", quality=80, optimize=True, progressive=True)
+                jpg_bytes = jpg_buf.getvalue()
+                src.write_bytes(jpg_bytes)
+                generated[f"{stem}.jpg"] = jpg_bytes
+            else:
+                generated[f"{stem}.jpg"] = src.read_bytes()
 
-            webp_buf = io.BytesIO()
-            rgb.save(webp_buf, format="WEBP", quality=78, method=6)
-            webp_bytes = webp_buf.getvalue()
-            (ROOT / f"{stem}.webp").write_bytes(webp_bytes)
-            generated[f"{stem}.webp"] = webp_bytes
-
-            # Overwrite oversized 1MB+ JPEG with display-sized optimized JPEG (~90-120 KB)
-            jpg_buf = io.BytesIO()
-            rgb.save(jpg_buf, format="JPEG", quality=80, optimize=True, progressive=True)
-            jpg_bytes = jpg_buf.getvalue()
-            src.write_bytes(jpg_bytes)
-            generated[f"{stem}.jpg"] = jpg_bytes
+            if needs_resize or not webp_path.exists():
+                rgb = img.convert("RGB")
+                if rgb.width > 960:
+                    ratio = 960.0 / rgb.width
+                    rgb = rgb.resize((960, max(1, int(rgb.height * ratio))), Image.Resampling.LANCZOS)
+                webp_buf = io.BytesIO()
+                rgb.save(webp_buf, format="WEBP", quality=78, method=6)
+                webp_bytes = webp_buf.getvalue()
+                webp_path.write_bytes(webp_bytes)
+                generated[f"{stem}.webp"] = webp_bytes
+            else:
+                generated[f"{stem}.webp"] = webp_path.read_bytes()
 
     # 2. Favicon & PWA icons from pawcast_logo.png
     logo_src = ROOT / "pawcast_logo.png"
