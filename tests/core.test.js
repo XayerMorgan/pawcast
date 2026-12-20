@@ -1,0 +1,172 @@
+#!/usr/bin/env node
+/**
+ * PawCast Core Meteorological & Safety Unit Tests (zero external dependencies)
+ * Run with: node tests/core.test.js
+ */
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+// Minimal DOM/browser stubs so app.js can load cleanly in Node
+globalThis.__PAWCAST_EXPORT_TEST_HOOKS__ = true;
+globalThis.window = globalThis;
+globalThis.localStorage = {
+  _store: new Map(),
+  getItem(k) { return this._store.has(k) ? this._store.get(k) : null; },
+  setItem(k, v) { this._store.set(k, String(v)); },
+  removeItem(k) { this._store.delete(k); }
+};
+globalThis.document = {
+  getElementById: () => null,
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  addEventListener: () => {},
+  body: { classList: { add() {}, remove() {}, toggle() {} } }
+};
+globalThis.navigator = { geolocation: null };
+
+require(path.resolve(__dirname, '..', 'app.js'));
+const api = globalThis.__PAWCAST_TEST_API__;
+assert.ok(api, 'Expected __PAWCAST_TEST_API__ to be exported from app.js');
+
+let passed = 0;
+function test(name, fn) {
+  try {
+    fn();
+    passed++;
+    console.log(`  PASS  ${name}`);
+  } catch (err) {
+    console.error(`  FAIL  ${name}`);
+    throw err;
+  }
+}
+
+console.log('Running PawCast core unit tests...');
+
+test('calculateSurfaceTemps: hot sunny day raises asphalt above air temp', () => {
+  const s = api.calculateSurfaceTemps(88, true, 9, 4);
+  assert.ok(s.asphaltF >= 125, `Expected asphalt >= 125F, got ${s.asphaltF}`);
+  assert.equal(s.grassF, 86);
+});
+
+test('calculateSurfaceTemps: night or UV=0 keeps asphalt at air temp', () => {
+  const s = api.calculateSurfaceTemps(40, false, 0, 5);
+  assert.equal(s.asphaltF, 40);
+  assert.equal(s.grassF, 36);
+});
+
+test('calculateDualSafetyIndex: 29F freezing morning is CHILLY GROUND, never heat', () => {
+  const saf = api.calculateDualSafetyIndex(-1.7, 68, 6, true, 0.5);
+  assert.equal(saf.pawStatus, 'yellow');
+  assert.equal(saf.pawPill, 'CHILLY GROUND');
+  assert.equal(saf.heatPill, 'FREEZING');
+});
+
+test('calculateDualSafetyIndex: 15F frigid morning triggers red FREEZE HAZARD', () => {
+  const saf = api.calculateDualSafetyIndex(-9.5, 50, 12, true, 1);
+  assert.equal(saf.pawStatus, 'red');
+  assert.equal(saf.pawPill, 'FREEZE HAZARD');
+});
+
+test('getWalkWindowCautionLabel: freezing 29F never says Shade / Grass Advised', () => {
+  const saf = api.calculateDualSafetyIndex(-1.7, 68, 6, true, 0.5);
+  const label = api.getWalkWindowCautionLabel(saf, { pop: 0 });
+  assert.equal(label, 'Frosty · Salt Watch');
+  assert.ok(!/shade/i.test(label), `Unexpected shade label at 29F: ${label}`);
+});
+
+test('getWalkWindowCautionLabel: warm 110F asphalt says Shade / Grass Advised', () => {
+  const saf = api.calculateDualSafetyIndex(29.5, 45, 5, true, 7); // ~85F air, ~110F+ asphalt
+  assert.ok(saf.surfaces.asphaltF >= 105);
+  const label = api.getWalkWindowCautionLabel(saf, { pop: 0 });
+  assert.equal(label, 'Shade / Grass Advised');
+});
+
+test('getWalkWindowCautionLabel: rain >= 40% in mild temp says Rain · Wet Paws', () => {
+  const saf = api.calculateDualSafetyIndex(16, 85, 10, true, 1);
+  const label = api.getWalkWindowCautionLabel(saf, { pop: 60 });
+  assert.equal(label, 'Rain · Wet Paws');
+});
+
+test('getDynamicWeatherTip: freezing 30F shows frosty/salt tip, not sun-baked tip', () => {
+  const saf = api.calculateDualSafetyIndex(-1.1, 65, 6, true, 0.2);
+  const tip = api.getDynamicWeatherTip({ pop: 0, precipMm: 0 }, saf);
+  assert.ok(/frosty|salt/i.test(tip), `Expected frosty tip, got: ${tip}`);
+  assert.ok(!/sun-baked/i.test(tip));
+});
+
+test('getDynamicWeatherTip: hot pavement >= 105F shows 7-second bare-hand test', () => {
+  const saf = api.calculateDualSafetyIndex(30, 45, 3, true, 8);
+  const tip = api.getDynamicWeatherTip({ pop: 0, precipMm: 0 }, saf);
+  assert.ok(/7 seconds/i.test(tip), `Expected 7-second tip, got: ${tip}`);
+});
+
+test('classifyBarometricPressure: classifies sea-level regimes & handles malformed values', () => {
+  assert.equal(api.classifyBarometricPressure(1024), 'High Pressure · Fair');
+  assert.equal(api.classifyBarometricPressure(1015), 'Standard · Steady');
+  assert.equal(api.classifyBarometricPressure(1002), 'Low Pressure · Unsettled');
+  assert.equal(api.classifyBarometricPressure(NaN), 'Standard · Steady');
+  assert.equal(api.classifyBarometricPressure(null), 'Standard · Steady');
+});
+
+test('parseOpenMeteoPayload: prefers pressure_msl over surface_pressure (Denver high-altitude fix)', () => {
+  const mockPayload = {
+    timezone: 'America/Denver',
+    current: {
+      time: '2026-12-20T07:30',
+      temperature_2m: 5.0,
+      apparent_temperature: 2.2,
+      relative_humidity_2m: 47,
+      weather_code: 3,
+      wind_speed_10m: 8.0,
+      wind_gusts_10m: 14.0,
+      wind_direction_10m: 280,
+      pressure_msl: 1016.4,
+      surface_pressure: 830.2,
+      precipitation: 0,
+      is_day: 1
+    },
+    hourly: {
+      time: ['2026-12-20T07:00', '2026-12-20T08:00'],
+      temperature_2m: [3.2, 6.1],
+      apparent_temperature: [0.5, 3.8],
+      relative_humidity_2m: [55, 45],
+      dew_point_2m: [-3.0, -2.5],
+      precipitation_probability: [5, 10],
+      weather_code: [2, 3],
+      wind_speed_10m: [18.0, 12.0],
+      uv_index: [0.5, 1.5],
+      visibility: [16000, 16000],
+      is_day: [1, 1]
+    },
+    daily: {
+      time: ['2026-12-20'],
+      weather_code: [3],
+      temperature_2m_max: [10],
+      temperature_2m_min: [-2],
+      precipitation_probability_max: [10],
+      precipitation_sum: [0],
+      wind_speed_10m_max: [18],
+      uv_index_max: [3],
+      sunrise: ['2026-12-20T07:17'],
+      sunset: ['2026-12-20T16:39']
+    }
+  };
+
+  const parsed = api.parseOpenMeteoPayload(mockPayload);
+  assert.equal(parsed.current.pressure, 1016.4);
+  assert.equal(api.classifyBarometricPressure(Math.round(parsed.current.pressure)), 'Standard · Steady');
+  // NOW hourly slot must match live current observation
+  assert.equal(parsed.hourly[0].tempC, 5.0);
+  assert.equal(parsed.hourly[0].windKmh, 8.0);
+  assert.equal(parsed.hourly[0].feelsC, 2.2);
+  // Subsequent hour stays untouched
+  assert.equal(parsed.hourly[1].tempC, 6.1);
+});
+
+test('getLunarPhase: returns complete, non-truncated phase names', () => {
+  const phase = api.getLunarPhase(new Date('2026-12-20T12:00:00Z'));
+  assert.ok(phase.length > 5);
+  assert.ok(!/\b(Gib|Cres|Qtr)\b/.test(phase), `Unexpected abbreviated lunar phase: ${phase}`);
+});
+
+console.log(`\nAll ${passed} tests passed.`);

@@ -342,6 +342,7 @@
     heroMoonVal: document.getElementById('hero-moon-val'),
     subjectCoatVal: document.getElementById('subject-coat-val'),
     heatSafetyDesc: document.getElementById('heat-safety-desc'),
+    sensorsSummaryTag: document.getElementById('sensors-summary-tag'),
 
     // Top 7-Day Weekly Forecast Grid, Detail Drawer & Walk Windows
     dailyList: document.getElementById('daily-list'),
@@ -2372,7 +2373,7 @@
   }
 
   async function fetchOpenMeteoData(lat, lon) {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,weather_code,surface_pressure,wind_speed_10m,uv_index,visibility,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset&forecast_days=8&timezone=auto`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,weather_code,pressure_msl,surface_pressure,wind_speed_10m,uv_index,visibility,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset&forecast_days=8&timezone=auto`;
     const res = await fetch(url);
     if (!res.ok) {
       const err = new Error(`Open-Meteo HTTP ${res.status}`);
@@ -2409,20 +2410,21 @@
     for (let i = startHourIdx; i < startHourIdx + 24 && i < h.time.length; i++) {
       const isoStr = h.time[i];
       const hrNum = parseInt(isoStr.slice(11, 13), 10);
+      const isNowSlot = i === startHourIdx;
       hourlyList.push({
         time: new Date(isoStr),
         isoTime: isoStr,
         hourLabel: formatLocalHourFromIso(isoStr),
-        tempC: h.temperature_2m[i],
-        feelsC: h.apparent_temperature[i],
-        humidity: h.relative_humidity_2m[i],
+        tempC: (isNowSlot && typeof cur.temperature_2m === 'number') ? cur.temperature_2m : h.temperature_2m[i],
+        feelsC: (isNowSlot && typeof cur.apparent_temperature === 'number') ? cur.apparent_temperature : h.apparent_temperature[i],
+        humidity: (isNowSlot && typeof cur.relative_humidity_2m === 'number') ? cur.relative_humidity_2m : h.relative_humidity_2m[i],
         dewC: h.dew_point_2m[i],
         pop: h.precipitation_probability[i] || 0,
-        weatherCode: h.weather_code[i],
-        windKmh: h.wind_speed_10m[i],
+        weatherCode: (isNowSlot && typeof cur.weather_code === 'number') ? cur.weather_code : h.weather_code[i],
+        windKmh: (isNowSlot && typeof cur.wind_speed_10m === 'number') ? cur.wind_speed_10m : h.wind_speed_10m[i],
         uv: h.uv_index[i] || 0,
         visibilityM: h.visibility ? h.visibility[i] : 16000,
-        isDay: h.is_day ? h.is_day[i] === 1 : (hrNum >= 6 && hrNum < 20)
+        isDay: (isNowSlot && typeof cur.is_day === 'number') ? (cur.is_day === 1) : (h.is_day ? h.is_day[i] === 1 : (hrNum >= 6 && hrNum < 20))
       });
     }
 
@@ -2460,7 +2462,7 @@
         windKmh: cur.wind_speed_10m,
         gustKmh: cur.wind_gusts_10m || Math.round(cur.wind_speed_10m * 1.35),
         windDir: cur.wind_direction_10m,
-        pressure: cur.surface_pressure,
+        pressure: typeof cur.pressure_msl === 'number' ? cur.pressure_msl : cur.surface_pressure,
         precipMm: cur.precipitation || 0,
         visibilityM: curHourRef.visibilityM || 16093,
         isDay: cur.is_day === 1,
@@ -2688,6 +2690,42 @@
     };
   }
 
+  function classifyBarometricPressure(hPa) {
+    if (typeof hPa !== 'number' || Number.isNaN(hPa)) return 'Standard · Steady';
+    if (hPa >= 1020) return 'High Pressure · Fair';
+    if (hPa <= 1008) return 'Low Pressure · Unsettled';
+    return 'Standard · Steady';
+  }
+
+  function getWalkWindowCautionLabel(saf, hourData) {
+    const pop = hourData && typeof hourData.pop === 'number' ? hourData.pop : 0;
+    if (saf.tempF < 20) return 'Frigid · Booties Advised';
+    if (saf.tempF < 32) return 'Frosty · Salt Watch';
+    if (saf.surfaces && saf.surfaces.asphaltF >= 105) return 'Shade / Grass Advised';
+    if (pop >= 40) return 'Rain · Wet Paws';
+    if (saf.heatStatus === 'yellow') return 'Warm · Bring Water';
+    return 'Fair Conditions';
+  }
+
+  function getDynamicWeatherTip(cur, safety) {
+    if (safety.surfaces.asphaltF >= 105) {
+      return '✋ Tip: Test sun-baked pavement with your bare hand for 7 seconds';
+    }
+    if (safety.tempF < 20) {
+      return '🧊 Tip: Sub-freezing ground — use booties & wipe de-icer salt after walks';
+    }
+    if (safety.tempF < 32) {
+      return '❄️ Tip: Frosty sidewalks — rinse & dry paws after walking on salted paths';
+    }
+    if ((cur.pop || 0) >= 50 || (cur.precipMm || 0) > 0) {
+      return '🌧️ Tip: Wet pavement — towel-dry between paw pads after your walk';
+    }
+    if (safety.heatStatus === 'yellow' || safety.heatStatus === 'red') {
+      return '💧 Tip: Warm air — carry fresh water and take shaded rest breaks';
+    }
+    return '🐾 Tip: Comfortable surface & air temps — great window for a full walk';
+  }
+
   function statusRank(s) {
     return s === 'red' ? 2 : s === 'yellow' ? 1 : 0;
   }
@@ -2748,7 +2786,7 @@
     el.heatStatusTitle.textContent = safety.heatTitle;
     el.heatSafetyDesc.textContent = safety.heatDesc;
     el.feelsLikeVal.textContent = `${feelsTemp}${unitSym}`;
-    el.humidityVal.textContent = `${cur.humidity}% · Dew ${dewDisp}${unitSym}`;
+    el.humidityVal.innerHTML = `${cur.humidity}%<span class="mini-sub-break">Dew ${dewDisp}${unitSym}</span>`;
 
     if (el.heroWindVal) {
       el.heroWindVal.textContent = `${windSpeedVal} ${speedUnit} ${compassDir} (G${gustSpeedVal})`;
@@ -2829,7 +2867,10 @@
 
     const hPa = Math.round(cur.pressure || 1015);
     const inHg = (hPa * 0.02953).toFixed(2);
-    const baroRegime = hPa >= 1020 ? 'High Pressure · Fair' : hPa <= 1008 ? 'Low Pressure · Unsettled' : 'Standard · Steady';
+    const baroRegime = classifyBarometricPressure(hPa);
+    if (el.sensorsSummaryTag) {
+      el.sensorsSummaryTag.textContent = getDynamicWeatherTip(cur, safety);
+    }
     if (isImp) {
       el.metricPressure.textContent = `${inHg} inHg`;
       if (el.baroUnitLabel) el.baroUnitLabel.textContent = 'inHg';
@@ -3008,7 +3049,11 @@
       const saf = calculateDualSafetyIndex(d.maxTempC, 50, d.maxWindKmh || 10, true, d.uv);
       let overallStatus = saf.pawStatus === 'red' || saf.heatStatus === 'red' ? 'red' :
                           saf.pawStatus === 'yellow' || saf.heatStatus === 'yellow' ? 'yellow' : 'green';
-      let statusText = overallStatus === 'green' ? '🐾 Walk: Good' : overallStatus === 'yellow' ? '🐾 Warm/Brisk' : '🐾 Caution';
+      let statusText = overallStatus === 'green'
+        ? '🐾 Walk: Good'
+        : overallStatus === 'yellow'
+          ? (saf.tempF < 32 ? '🐾 Frosty' : (saf.surfaces.asphaltF >= 105 || saf.heatStatus === 'yellow') ? '🐾 Warm' : '🐾 Caution')
+          : '🐾 Caution';
       if (d.pop >= 65 && overallStatus === 'green') {
         overallStatus = 'yellow';
         statusText = '🐾 Wet Walk';
@@ -3089,7 +3134,7 @@
         </div>
         <div class="wk-meta-row">
           <span class="wk-pop">💧 ${d.pop}%</span>
-          <span class="wk-wind">💨 ${windVal}${isImp ? 'm' : 'k'}</span>
+          <span class="wk-wind">💨 ${windVal} ${windUnit}</span>
         </div>
         <span class="wk-allergy-pill ${allergyStatus}">🌿 ${allergyTier} · ${dayAllergy.dominantName}</span>
         <span class="wk-paw-pill ${overallStatus}">${escapeHtml(statusText)}</span>
@@ -3472,7 +3517,7 @@
           shortLabel: timeLabel,
           timeStr: `${timeLabel} · ${tVal}° ${cond.emoji}`,
           status: 'caution',
-          label: saf.pawStatus === 'yellow' ? 'Shade / Grass Advised' : 'Fair Conditions'
+          label: getWalkWindowCautionLabel(saf, h)
         });
       }
     });
@@ -4218,13 +4263,13 @@
     const ageDays = Math.floor(phase / 86400);
 
     if (ageDays < 2) return '🌑 New Moon';
-    if (ageDays < 7) return '🌒 Waxing Cres';
-    if (ageDays < 9) return '🌓 First Qtr';
-    if (ageDays < 14) return '🌔 Waxing Gib';
+    if (ageDays < 7) return '🌒 Waxing Crescent';
+    if (ageDays < 9) return '🌓 First Quarter';
+    if (ageDays < 14) return '🌔 Waxing Gibbous';
     if (ageDays < 16) return '🌕 Full Moon';
-    if (ageDays < 21) return '🌖 Waning Gib';
-    if (ageDays < 23) return '🌗 Last Qtr';
-    return '🌘 Waning Cres';
+    if (ageDays < 21) return '🌖 Waning Gibbous';
+    if (ageDays < 23) return '🌗 Last Quarter';
+    return '🌘 Waning Crescent';
   }
 
   function capitalize(s) {
@@ -4257,5 +4302,20 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', init);
+  if (typeof globalThis !== 'undefined' && globalThis.__PAWCAST_EXPORT_TEST_HOOKS__) {
+    globalThis.__PAWCAST_TEST_API__ = {
+      calculateSurfaceTemps,
+      computeNwsHeatIndexF,
+      calculateDualSafetyIndex,
+      parseOpenMeteoPayload,
+      classifyBarometricPressure,
+      getWalkWindowCautionLabel,
+      getDynamicWeatherTip,
+      getLunarPhase
+    };
+  }
+
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('DOMContentLoaded', init);
+  }
 })();

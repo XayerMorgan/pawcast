@@ -62,6 +62,34 @@ body.is-night-mode { --atmo-glow: rgba(99, 102, 241, 0.14); }
 
 html {
   scroll-behavior: smooth;
+  color-scheme: dark;
+  scrollbar-color: #363d47 #121518;
+  scrollbar-width: thin;
+}
+
+/* Custom dark industrial scrollbars for Chromium/WebKit */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #121518;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb {
+  background: #363d47;
+  border-radius: 999px;
+  border: 1px solid #121518;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4e5866;
+}
+
+.mini-sub-break {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+  margin-top: 2px;
 }
 
 .sr-only {
@@ -1613,10 +1641,11 @@ body.is-night-mode .visual-backdrop {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   font-family: var(--font-mono);
-  font-size: 0.73rem;
+  font-size: 0.71rem;
   width: 100%;
+  white-space: nowrap;
 }
 
 .wk-pop { color: var(--signal-sky-soft); }
