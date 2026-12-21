@@ -43,7 +43,7 @@
           </div>
           <div class="station-title-row">
             <h1 class="station-title">PawCast</h1>
-            <span id="app-version-badge" class="version-chip" title="PawCast build version for QC verification">v5.3.0</span>
+            <span id="app-version-badge" class="version-chip" title="PawCast build version for QC verification">v5.4.0</span>
             <span id="last-updated-tag" class="updated-chip" title="Last weather update time">Syncing…</span>
           </div>
         </div>
@@ -220,6 +220,16 @@
 
       <!-- ROW 1: INSTANT WALK VERDICT + CURRENT WEATHER HERO + 7-DAY FORECAST -->
       <section id="section-overview" class="panel hero-station-panel span-full">
+
+        <!-- OFFICIAL NOAA NWS ACTIVE WEATHER ALERTS TICKER (auto-hidden when none active) -->
+        <div id="nws-alerts-banner" class="nws-alerts-banner hidden" role="alert" aria-live="polite">
+          <button type="button" id="nws-alerts-toggle" class="nws-alerts-summary" aria-expanded="false" aria-controls="nws-alerts-details">
+            <span id="nws-alert-badge" class="nws-alert-badge">ALERT</span>
+            <strong id="nws-alert-headline" class="nws-alert-headline">Official Weather Advisory</strong>
+            <span id="nws-alert-meta" class="nws-alert-meta">Details ▾</span>
+          </button>
+          <div id="nws-alerts-details" class="nws-alerts-details hidden"></div>
+        </div>
 
         <!-- INSTANT 1-GLANCE WALK VERDICT STRIP (Good Info First!) -->
         <div id="quick-verdict-strip" class="quick-verdict-strip status-unknown" role="region" aria-label="Instant dog walk verdict">
@@ -963,7 +973,7 @@
     <!-- FOOTER -->
     <footer class="station-footer">
       <div class="footer-left">
-        <span class="mono-code">PawCast Weather <span id="footer-version-tag">v5.3.0</span></span>
+        <span class="mono-code">PawCast Weather <span id="footer-version-tag">v5.4.0</span></span>
         <span>Forecasts from Open-Meteo, CAMS Air Quality, NOAA National Weather Service, FAA D-ATIS &amp; RainViewer Radar. Dog &amp; allergy notes are informational only and not veterinary or medical advice.</span>
       </div>
       <div class="footer-right">

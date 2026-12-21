@@ -308,9 +308,26 @@ test('buildWalkBriefText: formats crisp shareable brief with pack verdicts', () 
     'NOW',
     'imperial'
   );
-  assert.ok(txt.includes('PawCast (v5.3.0) — New York'));
+  assert.ok(txt.includes('PawCast (v5.4.0) — New York'));
   assert.ok(txt.includes('Pack Check: Max (Good) · Bella (Coat Advised)'));
   assert.ok(txt.includes('Best Window: NOW'));
+});
+
+test('parseNwsAlerts: sorts Extreme/Severe first, filters expired/test & handles malformed payloads', () => {
+  const now = Date.parse('2026-12-20T18:00:00Z');
+  const mock = {
+    features: [
+      { properties: { status: 'Actual', event: 'Wind Advisory', severity: 'Moderate', headline: 'Wind Advisory until 9PM', expires: '2026-12-21T02:00:00Z' } },
+      { properties: { status: 'Actual', event: 'Excessive Heat Warning', severity: 'Extreme', headline: 'Dangerous heat', expires: '2026-12-21T00:00:00Z' } },
+      { properties: { status: 'Actual', event: 'Expired Frost Advisory', severity: 'Minor', headline: 'Old', expires: '2026-12-20T12:00:00Z' } },
+      { properties: { status: 'Test', event: 'Test Alert', severity: 'Extreme', headline: 'Ignore me', expires: '2026-12-21T00:00:00Z' } }
+    ]
+  };
+  const parsed = api.parseNwsAlerts(mock, now);
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].event, 'Excessive Heat Warning');
+  assert.equal(parsed[1].event, 'Wind Advisory');
+  assert.deepEqual(api.parseNwsAlerts(null, now), []);
 });
 
 test('version QC parity: PAWCAST_VERSION matches across app.js, weather.html, and pawcast.html', () => {

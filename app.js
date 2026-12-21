@@ -448,6 +448,12 @@
     atisDecAltim: document.getElementById('atis-dec-altim'),
     appVersionBadge: document.getElementById('app-version-badge'),
     footerVersionTag: document.getElementById('footer-version-tag'),
+    nwsAlertsBanner: document.getElementById('nws-alerts-banner'),
+    nwsAlertsToggle: document.getElementById('nws-alerts-toggle'),
+    nwsAlertBadge: document.getElementById('nws-alert-badge'),
+    nwsAlertHeadline: document.getElementById('nws-alert-headline'),
+    nwsAlertMeta: document.getElementById('nws-alert-meta'),
+    nwsAlertsDetails: document.getElementById('nws-alerts-details'),
 
     // Multi-Dog Calibration Modal
     petModal: document.getElementById('pet-modal'),
@@ -1026,6 +1032,21 @@
       el.atisSpeakBtn.addEventListener('click', () => {
         playHardwareClick(700);
         toggleAtisSpeechReadout();
+      });
+    }
+
+    if (el.nwsAlertsToggle && el.nwsAlertsDetails) {
+      el.nwsAlertsToggle.addEventListener('click', () => {
+        playHardwareClick(640);
+        const willOpen = el.nwsAlertsDetails.classList.contains('hidden');
+        el.nwsAlertsDetails.classList.toggle('hidden', !willOpen);
+        el.nwsAlertsToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (el.nwsAlertMeta) {
+          const count = appState._activeNwsAlerts ? appState._activeNwsAlerts.length : 1;
+          el.nwsAlertMeta.textContent = willOpen
+            ? 'Hide ▴'
+            : (count > 1 ? `+${count - 1} more · Details ▾` : 'Details ▾');
+        }
       });
     }
 
@@ -2028,6 +2049,7 @@
 
     updateRadarCenter(loc.lat, loc.lon);
     loadAviationAtis(loc);
+    loadNwsActiveAlerts(loc);
 
     // Abort any superseded in-flight weather request & guard against out-of-order responses
     if (appState._weatherAbortController) {
@@ -4820,7 +4842,106 @@
     window.speechSynthesis.speak(utter);
   }
 
-  const PAWCAST_VERSION = 'v5.3.0';
+  const PAWCAST_VERSION = 'v5.4.0';
+
+  // ==========================================================================
+  // OFFICIAL NOAA NWS ACTIVE WEATHER ALERTS TICKER (Pass 10 Lateral Leap)
+  // ==========================================================================
+  function parseNwsAlerts(rawFeatureCollection, nowMs = Date.now()) {
+    if (!rawFeatureCollection || !Array.isArray(rawFeatureCollection.features)) return [];
+    const sevRank = { Extreme: 4, Severe: 3, Moderate: 2, Minor: 1, Unknown: 0 };
+    const seen = new Set();
+    const out = [];
+
+    for (const feat of rawFeatureCollection.features) {
+      const p = feat && feat.properties;
+      if (!p || !p.event) continue;
+      if (p.status && p.status !== 'Actual') continue;
+      const expMs = p.expires ? new Date(p.expires).getTime() : NaN;
+      if (!Number.isNaN(expMs) && expMs < nowMs) continue;
+
+      const dedupeKey = `${p.event}|${p.headline || ''}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+
+      const severity = p.severity || 'Unknown';
+      out.push({
+        event: p.event,
+        severity,
+        rank: sevRank[severity] ?? 0,
+        headline: p.headline || p.event,
+        description: (p.description || '').trim(),
+        instruction: (p.instruction || '').trim(),
+        expires: p.expires || null
+      });
+    }
+
+    out.sort((a, b) => b.rank - a.rank);
+    return out;
+  }
+
+  async function loadNwsActiveAlerts(loc) {
+    if (!el.nwsAlertsBanner || !loc) return;
+    const isLikelyUS = loc.lat >= 18 && loc.lat <= 72 && loc.lon >= -170 && loc.lon <= -65;
+    if (!isLikelyUS) {
+      renderNwsAlerts([]);
+      return;
+    }
+
+    if (appState._alertsAbortController) {
+      try { appState._alertsAbortController.abort(); } catch (_) { /* ignore */ }
+    }
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    appState._alertsAbortController = ctrl;
+    const reqId = (appState._alertsReqSeq = (appState._alertsReqSeq || 0) + 1);
+
+    try {
+      const url = `https://api.weather.gov/alerts/active?point=${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`;
+      const opts = { headers: { 'User-Agent': 'PawCastFieldStation/6.0' } };
+      if (ctrl) opts.signal = ctrl.signal;
+      const res = await fetch(url, opts);
+      if (reqId !== appState._alertsReqSeq) return;
+      if (!res.ok) {
+        renderNwsAlerts([]);
+        return;
+      }
+      const data = await res.json();
+      if (reqId !== appState._alertsReqSeq) return;
+      renderNwsAlerts(parseNwsAlerts(data));
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      renderNwsAlerts([]);
+    }
+  }
+
+  function renderNwsAlerts(alerts) {
+    if (!el.nwsAlertsBanner) return;
+    appState._activeNwsAlerts = alerts;
+    if (!Array.isArray(alerts) || alerts.length === 0) {
+      el.nwsAlertsBanner.classList.add('hidden');
+      if (el.nwsAlertsDetails) el.nwsAlertsDetails.classList.add('hidden');
+      if (el.nwsAlertsToggle) el.nwsAlertsToggle.setAttribute('aria-expanded', 'false');
+      return;
+    }
+
+    const top = alerts[0];
+    const sevClass = `severity-${(top.severity || 'moderate').toLowerCase()}`;
+    el.nwsAlertsBanner.className = `nws-alerts-banner ${sevClass}`;
+    if (el.nwsAlertBadge) el.nwsAlertBadge.textContent = top.rank >= 3 ? 'WARNING' : 'ADVISORY';
+    if (el.nwsAlertHeadline) el.nwsAlertHeadline.textContent = `${top.event}${top.headline && top.headline !== top.event ? ` — ${top.headline}` : ''}`;
+    if (el.nwsAlertMeta) el.nwsAlertMeta.textContent = alerts.length > 1 ? `+${alerts.length - 1} more · Details ▾` : 'Details ▾';
+
+    if (el.nwsAlertsDetails) {
+      el.nwsAlertsDetails.classList.add('hidden');
+      el.nwsAlertsDetails.innerHTML = alerts.slice(0, 4).map(a => `
+        <div class="nws-alert-item">
+          <div class="nws-alert-item-title">${escapeHtml(a.event)} (${escapeHtml(a.severity)})</div>
+          <div class="nws-alert-item-body">${escapeHtml((a.instruction || a.description || a.headline).slice(0, 480))}</div>
+        </div>
+      `).join('');
+    }
+    if (el.nwsAlertsToggle) el.nwsAlertsToggle.setAttribute('aria-expanded', 'false');
+  }
 
   function decodeMetarSummary(rawText) {
     if (!rawText || typeof rawText !== 'string') {
@@ -5259,6 +5380,7 @@
       decodeMetarSummary,
       computeSolarDaylightMetrics,
       buildWalkBriefText,
+      parseNwsAlerts,
       PAWCAST_VERSION
     };
   }

@@ -4124,6 +4124,90 @@ body.is-night-mode .visual-backdrop {
   margin-top: -2px;
 }
 
+/* Pass 10: Official NOAA NWS Active Severe Weather Alert Ticker */
+.nws-alerts-banner {
+  margin-bottom: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  border-left: 4px solid #EF4444;
+  background: rgba(127, 29, 29, 0.24);
+  overflow: hidden;
+}
+.nws-alerts-banner.severity-moderate,
+.nws-alerts-banner.severity-minor {
+  border-color: rgba(234, 179, 8, 0.55);
+  border-left-color: #EAB308;
+  background: rgba(113, 63, 18, 0.24);
+}
+.nws-alerts-banner.hidden {
+  display: none;
+}
+.nws-alerts-summary {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: transparent;
+  border: none;
+  color: var(--ink-primary);
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-sans);
+}
+.nws-alert-badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  background: #EF4444;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+.nws-alerts-banner.severity-moderate .nws-alert-badge,
+.nws-alerts-banner.severity-minor .nws-alert-badge {
+  background: #EAB308;
+  color: #0D0F11;
+}
+.nws-alert-headline {
+  flex: 1;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.nws-alert-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+.nws-alerts-details {
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(10, 13, 16, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nws-alerts-details.hidden {
+  display: none;
+}
+.nws-alert-item-title {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #FDBA74;
+  margin-bottom: 4px;
+}
+.nws-alert-item-body {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  white-space: pre-wrap;
+}
+
   </style>
 </head>
 <body class="theme-default">
@@ -4148,7 +4232,7 @@ body.is-night-mode .visual-backdrop {
           </div>
           <div class="station-title-row">
             <h1 class="station-title">PawCast</h1>
-            <span id="app-version-badge" class="version-chip" title="PawCast build version for QC verification">v5.3.0</span>
+            <span id="app-version-badge" class="version-chip" title="PawCast build version for QC verification">v5.4.0</span>
             <span id="last-updated-tag" class="updated-chip" title="Last weather update time">Syncing…</span>
           </div>
         </div>
@@ -4325,6 +4409,16 @@ body.is-night-mode .visual-backdrop {
 
       <!-- ROW 1: INSTANT WALK VERDICT + CURRENT WEATHER HERO + 7-DAY FORECAST -->
       <section id="section-overview" class="panel hero-station-panel span-full">
+
+        <!-- OFFICIAL NOAA NWS ACTIVE WEATHER ALERTS TICKER (auto-hidden when none active) -->
+        <div id="nws-alerts-banner" class="nws-alerts-banner hidden" role="alert" aria-live="polite">
+          <button type="button" id="nws-alerts-toggle" class="nws-alerts-summary" aria-expanded="false" aria-controls="nws-alerts-details">
+            <span id="nws-alert-badge" class="nws-alert-badge">ALERT</span>
+            <strong id="nws-alert-headline" class="nws-alert-headline">Official Weather Advisory</strong>
+            <span id="nws-alert-meta" class="nws-alert-meta">Details ▾</span>
+          </button>
+          <div id="nws-alerts-details" class="nws-alerts-details hidden"></div>
+        </div>
 
         <!-- INSTANT 1-GLANCE WALK VERDICT STRIP (Good Info First!) -->
         <div id="quick-verdict-strip" class="quick-verdict-strip status-unknown" role="region" aria-label="Instant dog walk verdict">
@@ -5068,7 +5162,7 @@ body.is-night-mode .visual-backdrop {
     <!-- FOOTER -->
     <footer class="station-footer">
       <div class="footer-left">
-        <span class="mono-code">PawCast Weather <span id="footer-version-tag">v5.3.0</span></span>
+        <span class="mono-code">PawCast Weather <span id="footer-version-tag">v5.4.0</span></span>
         <span>Forecasts from Open-Meteo, CAMS Air Quality, NOAA National Weather Service, FAA D-ATIS &amp; RainViewer Radar. Dog &amp; allergy notes are informational only and not veterinary or medical advice.</span>
       </div>
       <div class="footer-right">
@@ -5732,6 +5826,12 @@ body.is-night-mode .visual-backdrop {
     atisDecAltim: document.getElementById('atis-dec-altim'),
     appVersionBadge: document.getElementById('app-version-badge'),
     footerVersionTag: document.getElementById('footer-version-tag'),
+    nwsAlertsBanner: document.getElementById('nws-alerts-banner'),
+    nwsAlertsToggle: document.getElementById('nws-alerts-toggle'),
+    nwsAlertBadge: document.getElementById('nws-alert-badge'),
+    nwsAlertHeadline: document.getElementById('nws-alert-headline'),
+    nwsAlertMeta: document.getElementById('nws-alert-meta'),
+    nwsAlertsDetails: document.getElementById('nws-alerts-details'),
 
     // Multi-Dog Calibration Modal
     petModal: document.getElementById('pet-modal'),
@@ -6310,6 +6410,21 @@ body.is-night-mode .visual-backdrop {
       el.atisSpeakBtn.addEventListener('click', () => {
         playHardwareClick(700);
         toggleAtisSpeechReadout();
+      });
+    }
+
+    if (el.nwsAlertsToggle && el.nwsAlertsDetails) {
+      el.nwsAlertsToggle.addEventListener('click', () => {
+        playHardwareClick(640);
+        const willOpen = el.nwsAlertsDetails.classList.contains('hidden');
+        el.nwsAlertsDetails.classList.toggle('hidden', !willOpen);
+        el.nwsAlertsToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (el.nwsAlertMeta) {
+          const count = appState._activeNwsAlerts ? appState._activeNwsAlerts.length : 1;
+          el.nwsAlertMeta.textContent = willOpen
+            ? 'Hide ▴'
+            : (count > 1 ? `+${count - 1} more · Details ▾` : 'Details ▾');
+        }
       });
     }
 
@@ -7312,6 +7427,7 @@ body.is-night-mode .visual-backdrop {
 
     updateRadarCenter(loc.lat, loc.lon);
     loadAviationAtis(loc);
+    loadNwsActiveAlerts(loc);
 
     // Abort any superseded in-flight weather request & guard against out-of-order responses
     if (appState._weatherAbortController) {
@@ -10104,7 +10220,106 @@ body.is-night-mode .visual-backdrop {
     window.speechSynthesis.speak(utter);
   }
 
-  const PAWCAST_VERSION = 'v5.3.0';
+  const PAWCAST_VERSION = 'v5.4.0';
+
+  // ==========================================================================
+  // OFFICIAL NOAA NWS ACTIVE WEATHER ALERTS TICKER (Pass 10 Lateral Leap)
+  // ==========================================================================
+  function parseNwsAlerts(rawFeatureCollection, nowMs = Date.now()) {
+    if (!rawFeatureCollection || !Array.isArray(rawFeatureCollection.features)) return [];
+    const sevRank = { Extreme: 4, Severe: 3, Moderate: 2, Minor: 1, Unknown: 0 };
+    const seen = new Set();
+    const out = [];
+
+    for (const feat of rawFeatureCollection.features) {
+      const p = feat && feat.properties;
+      if (!p || !p.event) continue;
+      if (p.status && p.status !== 'Actual') continue;
+      const expMs = p.expires ? new Date(p.expires).getTime() : NaN;
+      if (!Number.isNaN(expMs) && expMs < nowMs) continue;
+
+      const dedupeKey = `${p.event}|${p.headline || ''}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+
+      const severity = p.severity || 'Unknown';
+      out.push({
+        event: p.event,
+        severity,
+        rank: sevRank[severity] ?? 0,
+        headline: p.headline || p.event,
+        description: (p.description || '').trim(),
+        instruction: (p.instruction || '').trim(),
+        expires: p.expires || null
+      });
+    }
+
+    out.sort((a, b) => b.rank - a.rank);
+    return out;
+  }
+
+  async function loadNwsActiveAlerts(loc) {
+    if (!el.nwsAlertsBanner || !loc) return;
+    const isLikelyUS = loc.lat >= 18 && loc.lat <= 72 && loc.lon >= -170 && loc.lon <= -65;
+    if (!isLikelyUS) {
+      renderNwsAlerts([]);
+      return;
+    }
+
+    if (appState._alertsAbortController) {
+      try { appState._alertsAbortController.abort(); } catch (_) { /* ignore */ }
+    }
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    appState._alertsAbortController = ctrl;
+    const reqId = (appState._alertsReqSeq = (appState._alertsReqSeq || 0) + 1);
+
+    try {
+      const url = `https://api.weather.gov/alerts/active?point=${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`;
+      const opts = { headers: { 'User-Agent': 'PawCastFieldStation/6.0' } };
+      if (ctrl) opts.signal = ctrl.signal;
+      const res = await fetch(url, opts);
+      if (reqId !== appState._alertsReqSeq) return;
+      if (!res.ok) {
+        renderNwsAlerts([]);
+        return;
+      }
+      const data = await res.json();
+      if (reqId !== appState._alertsReqSeq) return;
+      renderNwsAlerts(parseNwsAlerts(data));
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      renderNwsAlerts([]);
+    }
+  }
+
+  function renderNwsAlerts(alerts) {
+    if (!el.nwsAlertsBanner) return;
+    appState._activeNwsAlerts = alerts;
+    if (!Array.isArray(alerts) || alerts.length === 0) {
+      el.nwsAlertsBanner.classList.add('hidden');
+      if (el.nwsAlertsDetails) el.nwsAlertsDetails.classList.add('hidden');
+      if (el.nwsAlertsToggle) el.nwsAlertsToggle.setAttribute('aria-expanded', 'false');
+      return;
+    }
+
+    const top = alerts[0];
+    const sevClass = `severity-${(top.severity || 'moderate').toLowerCase()}`;
+    el.nwsAlertsBanner.className = `nws-alerts-banner ${sevClass}`;
+    if (el.nwsAlertBadge) el.nwsAlertBadge.textContent = top.rank >= 3 ? 'WARNING' : 'ADVISORY';
+    if (el.nwsAlertHeadline) el.nwsAlertHeadline.textContent = `${top.event}${top.headline && top.headline !== top.event ? ` — ${top.headline}` : ''}`;
+    if (el.nwsAlertMeta) el.nwsAlertMeta.textContent = alerts.length > 1 ? `+${alerts.length - 1} more · Details ▾` : 'Details ▾';
+
+    if (el.nwsAlertsDetails) {
+      el.nwsAlertsDetails.classList.add('hidden');
+      el.nwsAlertsDetails.innerHTML = alerts.slice(0, 4).map(a => `
+        <div class="nws-alert-item">
+          <div class="nws-alert-item-title">${escapeHtml(a.event)} (${escapeHtml(a.severity)})</div>
+          <div class="nws-alert-item-body">${escapeHtml((a.instruction || a.description || a.headline).slice(0, 480))}</div>
+        </div>
+      `).join('');
+    }
+    if (el.nwsAlertsToggle) el.nwsAlertsToggle.setAttribute('aria-expanded', 'false');
+  }
 
   function decodeMetarSummary(rawText) {
     if (!rawText || typeof rawText !== 'string') {
@@ -10543,6 +10758,7 @@ body.is-night-mode .visual-backdrop {
       decodeMetarSummary,
       computeSolarDaylightMetrics,
       buildWalkBriefText,
+      parseNwsAlerts,
       PAWCAST_VERSION
     };
   }
