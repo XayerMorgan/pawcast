@@ -4052,3 +4052,56 @@ body.is-night-mode .visual-backdrop {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Pass 8: Braun Solar Daylight Arc & 1-Click Copy Walk Brief */
+.verdict-share-btn {
+  cursor: pointer;
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.35);
+  color: #BAE6FD;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+.verdict-share-btn:hover {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38BDF8;
+  color: #FFFFFF;
+}
+.solar-arc-card {
+  margin: 10px 0 6px;
+  padding: 8px 11px 7px;
+  background: var(--panel-recessed);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+}
+.solar-arc-card.hidden {
+  display: none;
+}
+.solar-arc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  margin-bottom: 2px;
+}
+.solar-arc-status {
+  color: #FDBA74;
+  font-weight: 700;
+}
+.solar-arc-golden {
+  color: var(--ink-muted);
+}
+.solar-arc-svg {
+  width: 100%;
+  height: 38px;
+  display: block;
+}
+.solar-arc-ends {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  color: var(--ink-muted);
+  margin-top: -2px;
+}

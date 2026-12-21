@@ -300,7 +300,15 @@
     verdictPillAir: document.getElementById('verdict-pill-air'),
     verdictPillPavement: document.getElementById('verdict-pill-pavement'),
     verdictPillWindow: document.getElementById('verdict-pill-window'),
+    copyWalkBriefBtn: document.getElementById('copy-walk-brief-btn'),
     verdictPackStrip: document.getElementById('verdict-pack-strip'),
+    solarArcCard: document.getElementById('solar-arc-card'),
+    solarArcStatus: document.getElementById('solar-arc-status'),
+    solarArcGolden: document.getElementById('solar-arc-golden'),
+    solarArcProgress: document.getElementById('solar-arc-progress'),
+    solarSunDot: document.getElementById('solar-sun-dot'),
+    solarRiseLbl: document.getElementById('solar-rise-lbl'),
+    solarSetLbl: document.getElementById('solar-set-lbl'),
     coordDisplay: document.getElementById('coord-display'),
     cityName: document.getElementById('city-name'),
     cityRegion: document.getElementById('city-region'),
@@ -931,6 +939,13 @@
           const strip = document.getElementById('walk-windows-grid');
           if (strip) strip.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
+      });
+    }
+
+    if (el.copyWalkBriefBtn) {
+      el.copyWalkBriefBtn.addEventListener('click', () => {
+        playHardwareClick(760);
+        handleCopyWalkBrief();
       });
     }
 
@@ -2991,6 +3006,7 @@
     if (el.heroSunVal) {
       el.heroSunVal.textContent = formatSunTimes(todayDaily.sunrise, todayDaily.sunset);
     }
+    renderSolarDaylightArc(todayDaily.sunrise, todayDaily.sunset);
     const visMiles = ((cur.visibilityM || 16093) / 1609.34).toFixed(1);
     const visKm = ((cur.visibilityM || 16093) / 1000).toFixed(1);
     const visStr = isImp ? `${Math.min(10, Number(visMiles)).toFixed(1)} mi` : `${Math.min(16, Number(visKm)).toFixed(1)} km`;
@@ -3080,6 +3096,9 @@
 
     renderDailyForecast(data.daily);
     const bestWindowLabel = renderWalkWindows(data.hourly);
+    appState._lastBestWindowLabel = bestWindowLabel;
+    appState._lastSafety = safety;
+    appState._lastAllergyResult = allergyResult;
     renderQuickVerdictStrip(cur, safety, pet, bestWindowLabel, allergyResult);
     renderHourlyForecast(data.hourly);
   }
@@ -5069,6 +5088,129 @@
     }
   }
 
+  // ==========================================================================
+  // SOLAR DAYLIGHT ARC & 1-CLICK COPY WALK BRIEF (Pass 8 Expansive Leap)
+  // ==========================================================================
+  function computeSolarDaylightMetrics(sunriseIso, sunsetIso, nowDate = new Date()) {
+    if (!sunriseIso || !sunsetIso) return null;
+    const rise = new Date(sunriseIso);
+    const set = new Date(sunsetIso);
+    if (Number.isNaN(rise.getTime()) || Number.isNaN(set.getTime()) || set <= rise) return null;
+
+    const totalMs = set.getTime() - rise.getTime();
+    const elapsedMs = nowDate.getTime() - rise.getTime();
+    const rawPct = elapsedMs / totalMs;
+    const progress = Math.max(0, Math.min(1, rawPct));
+    const goldenStart = new Date(set.getTime() - 60 * 60 * 1000);
+
+    const fmtHm = (ms) => {
+      const mins = Math.max(0, Math.round(ms / 60000));
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    };
+    const fmtClock = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(' AM', 'a').replace(' PM', 'p');
+
+    let phase = 'day';
+    let statusText = `${fmtHm(set.getTime() - nowDate.getTime())} daylight left`;
+    if (rawPct < 0) {
+      phase = 'predawn';
+      statusText = `Sunrise in ${fmtHm(rise.getTime() - nowDate.getTime())}`;
+    } else if (rawPct >= 1) {
+      phase = 'night';
+      statusText = 'After sunset · cooler pavement';
+    } else if (nowDate >= goldenStart) {
+      phase = 'golden';
+      statusText = `Golden Hour · ${fmtHm(set.getTime() - nowDate.getTime())} left`;
+    }
+
+    return {
+      progress,
+      phase,
+      statusText,
+      riseLabel: fmtClock(rise),
+      setLabel: fmtClock(set),
+      goldenLabel: `Golden Hr ${fmtClock(goldenStart)}`
+    };
+  }
+
+  function renderSolarDaylightArc(sunriseIso, sunsetIso) {
+    if (!el.solarArcCard) return;
+    const m = computeSolarDaylightMetrics(sunriseIso, sunsetIso);
+    if (!m) {
+      el.solarArcCard.classList.add('hidden');
+      return;
+    }
+    el.solarArcCard.classList.remove('hidden');
+    if (el.solarArcStatus) el.solarArcStatus.textContent = m.statusText;
+    if (el.solarArcGolden) el.solarArcGolden.textContent = m.goldenLabel;
+    if (el.solarRiseLbl) el.solarRiseLbl.textContent = `☀ ${m.riseLabel}`;
+    if (el.solarSetLbl) el.solarSetLbl.textContent = `☾ ${m.setLabel}`;
+
+    // Quadratic Bezier point P(t) for M 18 36 Q 130 -16 242 36
+    const t = m.progress;
+    const inv = 1 - t;
+    const x = inv * inv * 18 + 2 * inv * t * 130 + t * t * 242;
+    const y = inv * inv * 36 + 2 * inv * t * (-16) + t * t * 36;
+    if (el.solarArcProgress) {
+      el.solarArcProgress.setAttribute('stroke-dasharray', `${(t * 100).toFixed(1)} 100`);
+    }
+    if (el.solarSunDot) {
+      el.solarSunDot.setAttribute('cx', x.toFixed(1));
+      el.solarSunDot.setAttribute('cy', y.toFixed(1));
+      el.solarSunDot.setAttribute('fill', m.phase === 'night' || m.phase === 'predawn' ? '#94A3B8' : '#FDBA74');
+    }
+  }
+
+  function buildWalkBriefText(loc, cur, safety, pet, packVerdicts, bestWindowLabel, units = 'imperial') {
+    if (!loc || !cur || !safety || !pet) return '';
+    const isImp = units === 'imperial';
+    const airVal = isImp ? `${Math.round((cur.tempC * 9 / 5) + 32)}°F` : `${Math.round(cur.tempC)}°C`;
+    const feelsVal = isImp ? `${Math.round((cur.feelsC * 9 / 5) + 32)}°F` : `${Math.round(cur.feelsC)}°C`;
+    const aspVal = isImp ? `${safety.surfaces.asphaltF}°F` : `${safety.surfaces.asphaltC}°C`;
+    const packLine = Array.isArray(packVerdicts) && packVerdicts.length >= 2
+      ? `\nPack Check: ${packVerdicts.map(v => `${v.name} (${v.tag})`).join(' · ')}`
+      : '';
+    return `PawCast (${PAWCAST_VERSION}) — ${loc.name}\nAir: ${airVal} (Feels ${feelsVal}) · Pavement: ~${aspVal}\nWalk Check for ${pet.name}: ${safety.pawTitle} (${safety.pawPill})${packLine}\nBest Window: ${bestWindowLabel || 'See 24-Hr'}`;
+  }
+
+  async function handleCopyWalkBrief() {
+    if (!appState.weather || !appState._lastSafety) {
+      showToast('Wait for weather data to load before copying a walk brief.', { type: 'info' });
+      return;
+    }
+    const pet = getActiveDog();
+    const verdicts = appState.dogs.length >= 2
+      ? evaluatePackVerdicts(appState.dogs, appState.weather.current, appState._lastAllergyResult)
+      : [];
+    const text = buildWalkBriefText(
+      appState.location,
+      appState.weather.current,
+      appState._lastSafety,
+      pet,
+      verdicts,
+      appState._lastBestWindowLabel,
+      appState.units
+    );
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast(`Copied walk brief for ${appState.location.name} to clipboard!`, { type: 'success' });
+    } catch (_) {
+      showToast('Could not access clipboard in this browser context.', { type: 'info' });
+    }
+  }
+
   function capitalize(s) {
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
   }
@@ -5115,6 +5257,8 @@
       formatAtisForSpeech,
       inferFlightCategoryFromMetar,
       decodeMetarSummary,
+      computeSolarDaylightMetrics,
+      buildWalkBriefText,
       PAWCAST_VERSION
     };
   }

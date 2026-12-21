@@ -234,6 +234,7 @@
             <span id="verdict-pill-air" class="verdict-metric-pill">Air —</span>
             <span id="verdict-pill-pavement" class="verdict-metric-pill">Pavement —</span>
             <button type="button" id="verdict-pill-window" class="verdict-metric-pill verdict-window-btn" title="Jump to best walk hours">Best Window: —</button>
+            <button type="button" id="copy-walk-brief-btn" class="verdict-metric-pill verdict-share-btn" title="Copy a concise walk &amp; weather brief to share with family or a dog walker">📋 Copy Brief</button>
           </div>
           <div id="verdict-pack-strip" class="verdict-pack-strip hidden" role="group" aria-label="Pack walk status comparison"></div>
         </div>
@@ -378,6 +379,23 @@
                 <div class="resp-cell">
                   <span class="resp-label">Moon Phase</span>
                   <strong id="hero-moon-val" class="resp-val">—</strong>
+                </div>
+              </div>
+
+              <div id="solar-arc-card" class="solar-arc-card hidden" aria-label="Daylight progress and golden hour">
+                <div class="solar-arc-top">
+                  <span id="solar-arc-status" class="solar-arc-status">Daylight</span>
+                  <span id="solar-arc-golden" class="solar-arc-golden">Golden Hr —</span>
+                </div>
+                <svg id="solar-arc-svg" class="solar-arc-svg" viewBox="0 0 260 44" aria-hidden="true">
+                  <line x1="12" y1="36" x2="248" y2="36" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+                  <path d="M 18 36 Q 130 -16 242 36" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2" stroke-dasharray="3 3" />
+                  <path id="solar-arc-progress" d="M 18 36 Q 130 -16 242 36" fill="none" stroke="#E56B25" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" />
+                  <circle id="solar-sun-dot" cx="18" cy="36" r="4.5" fill="#FDBA74" stroke="#0D0F11" stroke-width="1.5" />
+                </svg>
+                <div class="solar-arc-ends">
+                  <span id="solar-rise-lbl">☀ —</span>
+                  <span id="solar-set-lbl">☾ —</span>
                 </div>
               </div>
 

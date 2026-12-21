@@ -4071,6 +4071,59 @@ body.is-night-mode .visual-backdrop {
   }
 }
 
+/* Pass 8: Braun Solar Daylight Arc & 1-Click Copy Walk Brief */
+.verdict-share-btn {
+  cursor: pointer;
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.35);
+  color: #BAE6FD;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+.verdict-share-btn:hover {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38BDF8;
+  color: #FFFFFF;
+}
+.solar-arc-card {
+  margin: 10px 0 6px;
+  padding: 8px 11px 7px;
+  background: var(--panel-recessed);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+}
+.solar-arc-card.hidden {
+  display: none;
+}
+.solar-arc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  margin-bottom: 2px;
+}
+.solar-arc-status {
+  color: #FDBA74;
+  font-weight: 700;
+}
+.solar-arc-golden {
+  color: var(--ink-muted);
+}
+.solar-arc-svg {
+  width: 100%;
+  height: 38px;
+  display: block;
+}
+.solar-arc-ends {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  color: var(--ink-muted);
+  margin-top: -2px;
+}
+
   </style>
 </head>
 <body class="theme-default">
@@ -4286,6 +4339,7 @@ body.is-night-mode .visual-backdrop {
             <span id="verdict-pill-air" class="verdict-metric-pill">Air —</span>
             <span id="verdict-pill-pavement" class="verdict-metric-pill">Pavement —</span>
             <button type="button" id="verdict-pill-window" class="verdict-metric-pill verdict-window-btn" title="Jump to best walk hours">Best Window: —</button>
+            <button type="button" id="copy-walk-brief-btn" class="verdict-metric-pill verdict-share-btn" title="Copy a concise walk &amp; weather brief to share with family or a dog walker">📋 Copy Brief</button>
           </div>
           <div id="verdict-pack-strip" class="verdict-pack-strip hidden" role="group" aria-label="Pack walk status comparison"></div>
         </div>
@@ -4430,6 +4484,23 @@ body.is-night-mode .visual-backdrop {
                 <div class="resp-cell">
                   <span class="resp-label">Moon Phase</span>
                   <strong id="hero-moon-val" class="resp-val">—</strong>
+                </div>
+              </div>
+
+              <div id="solar-arc-card" class="solar-arc-card hidden" aria-label="Daylight progress and golden hour">
+                <div class="solar-arc-top">
+                  <span id="solar-arc-status" class="solar-arc-status">Daylight</span>
+                  <span id="solar-arc-golden" class="solar-arc-golden">Golden Hr —</span>
+                </div>
+                <svg id="solar-arc-svg" class="solar-arc-svg" viewBox="0 0 260 44" aria-hidden="true">
+                  <line x1="12" y1="36" x2="248" y2="36" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+                  <path d="M 18 36 Q 130 -16 242 36" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2" stroke-dasharray="3 3" />
+                  <path id="solar-arc-progress" d="M 18 36 Q 130 -16 242 36" fill="none" stroke="#E56B25" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" />
+                  <circle id="solar-sun-dot" cx="18" cy="36" r="4.5" fill="#FDBA74" stroke="#0D0F11" stroke-width="1.5" />
+                </svg>
+                <div class="solar-arc-ends">
+                  <span id="solar-rise-lbl">☀ —</span>
+                  <span id="solar-set-lbl">☾ —</span>
                 </div>
               </div>
 
@@ -5513,7 +5584,15 @@ body.is-night-mode .visual-backdrop {
     verdictPillAir: document.getElementById('verdict-pill-air'),
     verdictPillPavement: document.getElementById('verdict-pill-pavement'),
     verdictPillWindow: document.getElementById('verdict-pill-window'),
+    copyWalkBriefBtn: document.getElementById('copy-walk-brief-btn'),
     verdictPackStrip: document.getElementById('verdict-pack-strip'),
+    solarArcCard: document.getElementById('solar-arc-card'),
+    solarArcStatus: document.getElementById('solar-arc-status'),
+    solarArcGolden: document.getElementById('solar-arc-golden'),
+    solarArcProgress: document.getElementById('solar-arc-progress'),
+    solarSunDot: document.getElementById('solar-sun-dot'),
+    solarRiseLbl: document.getElementById('solar-rise-lbl'),
+    solarSetLbl: document.getElementById('solar-set-lbl'),
     coordDisplay: document.getElementById('coord-display'),
     cityName: document.getElementById('city-name'),
     cityRegion: document.getElementById('city-region'),
@@ -6144,6 +6223,13 @@ body.is-night-mode .visual-backdrop {
           const strip = document.getElementById('walk-windows-grid');
           if (strip) strip.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
+      });
+    }
+
+    if (el.copyWalkBriefBtn) {
+      el.copyWalkBriefBtn.addEventListener('click', () => {
+        playHardwareClick(760);
+        handleCopyWalkBrief();
       });
     }
 
@@ -8204,6 +8290,7 @@ body.is-night-mode .visual-backdrop {
     if (el.heroSunVal) {
       el.heroSunVal.textContent = formatSunTimes(todayDaily.sunrise, todayDaily.sunset);
     }
+    renderSolarDaylightArc(todayDaily.sunrise, todayDaily.sunset);
     const visMiles = ((cur.visibilityM || 16093) / 1609.34).toFixed(1);
     const visKm = ((cur.visibilityM || 16093) / 1000).toFixed(1);
     const visStr = isImp ? `${Math.min(10, Number(visMiles)).toFixed(1)} mi` : `${Math.min(16, Number(visKm)).toFixed(1)} km`;
@@ -8293,6 +8380,9 @@ body.is-night-mode .visual-backdrop {
 
     renderDailyForecast(data.daily);
     const bestWindowLabel = renderWalkWindows(data.hourly);
+    appState._lastBestWindowLabel = bestWindowLabel;
+    appState._lastSafety = safety;
+    appState._lastAllergyResult = allergyResult;
     renderQuickVerdictStrip(cur, safety, pet, bestWindowLabel, allergyResult);
     renderHourlyForecast(data.hourly);
   }
@@ -10282,6 +10372,129 @@ body.is-night-mode .visual-backdrop {
     }
   }
 
+  // ==========================================================================
+  // SOLAR DAYLIGHT ARC & 1-CLICK COPY WALK BRIEF (Pass 8 Expansive Leap)
+  // ==========================================================================
+  function computeSolarDaylightMetrics(sunriseIso, sunsetIso, nowDate = new Date()) {
+    if (!sunriseIso || !sunsetIso) return null;
+    const rise = new Date(sunriseIso);
+    const set = new Date(sunsetIso);
+    if (Number.isNaN(rise.getTime()) || Number.isNaN(set.getTime()) || set <= rise) return null;
+
+    const totalMs = set.getTime() - rise.getTime();
+    const elapsedMs = nowDate.getTime() - rise.getTime();
+    const rawPct = elapsedMs / totalMs;
+    const progress = Math.max(0, Math.min(1, rawPct));
+    const goldenStart = new Date(set.getTime() - 60 * 60 * 1000);
+
+    const fmtHm = (ms) => {
+      const mins = Math.max(0, Math.round(ms / 60000));
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    };
+    const fmtClock = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(' AM', 'a').replace(' PM', 'p');
+
+    let phase = 'day';
+    let statusText = `${fmtHm(set.getTime() - nowDate.getTime())} daylight left`;
+    if (rawPct < 0) {
+      phase = 'predawn';
+      statusText = `Sunrise in ${fmtHm(rise.getTime() - nowDate.getTime())}`;
+    } else if (rawPct >= 1) {
+      phase = 'night';
+      statusText = 'After sunset · cooler pavement';
+    } else if (nowDate >= goldenStart) {
+      phase = 'golden';
+      statusText = `Golden Hour · ${fmtHm(set.getTime() - nowDate.getTime())} left`;
+    }
+
+    return {
+      progress,
+      phase,
+      statusText,
+      riseLabel: fmtClock(rise),
+      setLabel: fmtClock(set),
+      goldenLabel: `Golden Hr ${fmtClock(goldenStart)}`
+    };
+  }
+
+  function renderSolarDaylightArc(sunriseIso, sunsetIso) {
+    if (!el.solarArcCard) return;
+    const m = computeSolarDaylightMetrics(sunriseIso, sunsetIso);
+    if (!m) {
+      el.solarArcCard.classList.add('hidden');
+      return;
+    }
+    el.solarArcCard.classList.remove('hidden');
+    if (el.solarArcStatus) el.solarArcStatus.textContent = m.statusText;
+    if (el.solarArcGolden) el.solarArcGolden.textContent = m.goldenLabel;
+    if (el.solarRiseLbl) el.solarRiseLbl.textContent = `☀ ${m.riseLabel}`;
+    if (el.solarSetLbl) el.solarSetLbl.textContent = `☾ ${m.setLabel}`;
+
+    // Quadratic Bezier point P(t) for M 18 36 Q 130 -16 242 36
+    const t = m.progress;
+    const inv = 1 - t;
+    const x = inv * inv * 18 + 2 * inv * t * 130 + t * t * 242;
+    const y = inv * inv * 36 + 2 * inv * t * (-16) + t * t * 36;
+    if (el.solarArcProgress) {
+      el.solarArcProgress.setAttribute('stroke-dasharray', `${(t * 100).toFixed(1)} 100`);
+    }
+    if (el.solarSunDot) {
+      el.solarSunDot.setAttribute('cx', x.toFixed(1));
+      el.solarSunDot.setAttribute('cy', y.toFixed(1));
+      el.solarSunDot.setAttribute('fill', m.phase === 'night' || m.phase === 'predawn' ? '#94A3B8' : '#FDBA74');
+    }
+  }
+
+  function buildWalkBriefText(loc, cur, safety, pet, packVerdicts, bestWindowLabel, units = 'imperial') {
+    if (!loc || !cur || !safety || !pet) return '';
+    const isImp = units === 'imperial';
+    const airVal = isImp ? `${Math.round((cur.tempC * 9 / 5) + 32)}°F` : `${Math.round(cur.tempC)}°C`;
+    const feelsVal = isImp ? `${Math.round((cur.feelsC * 9 / 5) + 32)}°F` : `${Math.round(cur.feelsC)}°C`;
+    const aspVal = isImp ? `${safety.surfaces.asphaltF}°F` : `${safety.surfaces.asphaltC}°C`;
+    const packLine = Array.isArray(packVerdicts) && packVerdicts.length >= 2
+      ? `\nPack Check: ${packVerdicts.map(v => `${v.name} (${v.tag})`).join(' · ')}`
+      : '';
+    return `PawCast (${PAWCAST_VERSION}) — ${loc.name}\nAir: ${airVal} (Feels ${feelsVal}) · Pavement: ~${aspVal}\nWalk Check for ${pet.name}: ${safety.pawTitle} (${safety.pawPill})${packLine}\nBest Window: ${bestWindowLabel || 'See 24-Hr'}`;
+  }
+
+  async function handleCopyWalkBrief() {
+    if (!appState.weather || !appState._lastSafety) {
+      showToast('Wait for weather data to load before copying a walk brief.', { type: 'info' });
+      return;
+    }
+    const pet = getActiveDog();
+    const verdicts = appState.dogs.length >= 2
+      ? evaluatePackVerdicts(appState.dogs, appState.weather.current, appState._lastAllergyResult)
+      : [];
+    const text = buildWalkBriefText(
+      appState.location,
+      appState.weather.current,
+      appState._lastSafety,
+      pet,
+      verdicts,
+      appState._lastBestWindowLabel,
+      appState.units
+    );
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast(`Copied walk brief for ${appState.location.name} to clipboard!`, { type: 'success' });
+    } catch (_) {
+      showToast('Could not access clipboard in this browser context.', { type: 'info' });
+    }
+  }
+
   function capitalize(s) {
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
   }
@@ -10328,6 +10541,8 @@ body.is-night-mode .visual-backdrop {
       formatAtisForSpeech,
       inferFlightCategoryFromMetar,
       decodeMetarSummary,
+      computeSolarDaylightMetrics,
+      buildWalkBriefText,
       PAWCAST_VERSION
     };
   }

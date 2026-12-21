@@ -275,6 +275,44 @@ test('decodeMetarSummary: decodes US inHg, international QNH, gusts, VRB & malfo
   assert.equal(empty.altimeter, '—');
 });
 
+test('computeSolarDaylightMetrics: handles pre-dawn, midday, golden hour, post-sunset & malformed', () => {
+  const rise = '2026-12-20T07:00:00';
+  const set = '2026-12-20T17:00:00';
+  const predawn = api.computeSolarDaylightMetrics(rise, set, new Date('2026-12-20T06:00:00'));
+  assert.equal(predawn.phase, 'predawn');
+  assert.equal(predawn.progress, 0);
+
+  const midday = api.computeSolarDaylightMetrics(rise, set, new Date('2026-12-20T12:00:00'));
+  assert.equal(midday.phase, 'day');
+  assert.equal(midday.progress, 0.5);
+  assert.ok(midday.statusText.includes('5h 0m daylight left'));
+
+  const golden = api.computeSolarDaylightMetrics(rise, set, new Date('2026-12-20T16:30:00'));
+  assert.equal(golden.phase, 'golden');
+
+  const night = api.computeSolarDaylightMetrics(rise, set, new Date('2026-12-20T19:00:00'));
+  assert.equal(night.phase, 'night');
+  assert.equal(night.progress, 1);
+
+  assert.equal(api.computeSolarDaylightMetrics(null, set), null);
+});
+
+test('buildWalkBriefText: formats crisp shareable brief with pack verdicts', () => {
+  const saf = api.calculateDualSafetyIndex(1.1, 55, 8, true, 1);
+  const txt = api.buildWalkBriefText(
+    { name: 'New York' },
+    { tempC: 1.1, feelsC: -2.5 },
+    saf,
+    { name: 'Max' },
+    [{ name: 'Max', tag: 'Good' }, { name: 'Bella', tag: 'Coat Advised' }],
+    'NOW',
+    'imperial'
+  );
+  assert.ok(txt.includes('PawCast (v5.3.0) — New York'));
+  assert.ok(txt.includes('Pack Check: Max (Good) · Bella (Coat Advised)'));
+  assert.ok(txt.includes('Best Window: NOW'));
+});
+
 test('version QC parity: PAWCAST_VERSION matches across app.js, weather.html, and pawcast.html', () => {
   const fs = require('node:fs');
   const ver = api.PAWCAST_VERSION;
