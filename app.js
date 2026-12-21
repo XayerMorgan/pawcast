@@ -433,6 +433,13 @@
     atisDatisBlock: document.getElementById('atis-datis-block'),
     atisDatisText: document.getElementById('atis-datis-text'),
     atisMetarText: document.getElementById('atis-metar-text'),
+    atisDecodedStrip: document.getElementById('atis-decoded-strip'),
+    atisDecWind: document.getElementById('atis-dec-wind'),
+    atisDecVis: document.getElementById('atis-dec-vis'),
+    atisDecSky: document.getElementById('atis-dec-sky'),
+    atisDecAltim: document.getElementById('atis-dec-altim'),
+    appVersionBadge: document.getElementById('app-version-badge'),
+    footerVersionTag: document.getElementById('footer-version-tag'),
 
     // Multi-Dog Calibration Modal
     petModal: document.getElementById('pet-modal'),
@@ -4794,6 +4801,63 @@
     window.speechSynthesis.speak(utter);
   }
 
+  const PAWCAST_VERSION = 'v5.3.0';
+
+  function decodeMetarSummary(rawText) {
+    if (!rawText || typeof rawText !== 'string') {
+      return { wind: '—', visibility: '—', sky: '—', altimeter: '—' };
+    }
+    const text = rawText.toUpperCase();
+
+    // Wind: 00000KT, VRB04KT, 29014G22KT
+    let wind = '—';
+    const calmMatch = text.match(/\b00000KT\b/);
+    const vrbMatch = text.match(/\bVRB(\d{2})(?:G(\d{2}))?KT\b/);
+    const dirMatch = text.match(/\b(\d{3})(\d{2,3})(?:G(\d{2,3}))?KT\b/);
+    if (calmMatch) {
+      wind = 'Calm (0 kt)';
+    } else if (vrbMatch) {
+      wind = `Variable ${parseInt(vrbMatch[1], 10)} kt${vrbMatch[2] ? ` (G${parseInt(vrbMatch[2], 10)})` : ''}`;
+    } else if (dirMatch) {
+      wind = `${dirMatch[1]}° @ ${parseInt(dirMatch[2], 10)} kt${dirMatch[3] ? ` (G${parseInt(dirMatch[3], 10)})` : ''}`;
+    }
+
+    // Visibility: US SM (10SM, 1/2SM, P6SM) or ICAO meters (9999, 4000)
+    let visibility = '—';
+    const smMatch = text.match(/\b(P?\d+(?:\/\d+)?)\s*SM\b/);
+    const mMatch = text.match(/\b(9999|[0-8]\d{3})\b/);
+    if (smMatch) {
+      visibility = smMatch[1].startsWith('P') ? `>${smMatch[1].slice(1)} SM` : `${smMatch[1]} SM`;
+    } else if (mMatch) {
+      visibility = mMatch[1] === '9999' ? '10+ km' : `${(parseInt(mMatch[1], 10) / 1000).toFixed(1)} km`;
+    }
+
+    // Sky / Ceiling
+    let sky = 'Clear';
+    const layers = [...text.matchAll(/\b(FEW|SCT|BKN|OVC|VV)(\d{3})\b/g)];
+    if (layers.length > 0) {
+      const names = { FEW: 'Few', SCT: 'Scattered', BKN: 'Broken', OVC: 'Overcast', VV: 'Vert Vis' };
+      const lowest = layers[0];
+      sky = `${names[lowest[1]]} ${(parseInt(lowest[2], 10) * 100).toLocaleString()} ft`;
+    } else if (/\b(CLR|SKC|CAVOK)\b/.test(text)) {
+      sky = 'Clear Sky';
+    } else {
+      sky = '—';
+    }
+
+    // Altimeter: US A2990 -> 29.90 inHg or International Q0996 -> 996 hPa
+    let altimeter = '—';
+    const aMatch = text.match(/\bA(\d{2})(\d{2})\b/);
+    const qMatch = text.match(/\bQ(\d{4})\b/);
+    if (aMatch) {
+      altimeter = `${aMatch[1]}.${aMatch[2]} inHg`;
+    } else if (qMatch) {
+      altimeter = `${parseInt(qMatch[1], 10)} hPa (QNH)`;
+    }
+
+    return { wind, visibility, sky, altimeter };
+  }
+
   function inferFlightCategoryFromMetar(rawMetar) {
     if (!rawMetar) return 'VFR';
     const visMatch = rawMetar.match(/\b(\d+(?:\/\d+)?)\s*SM\b/);
@@ -4965,6 +5029,21 @@
       ? active.rawMetar
       : 'METAR unavailable for this station.';
 
+    // Render plain-English decoded strip from raw METAR (or D-ATIS fallback)
+    if (el.atisDecodedStrip) {
+      const sourceForDecode = (active && active.rawMetar) || (Array.isArray(payload.datis) && payload.datis[0] && payload.datis[0].datis) || '';
+      if (sourceForDecode) {
+        const dec = decodeMetarSummary(sourceForDecode);
+        if (el.atisDecWind) el.atisDecWind.textContent = dec.wind;
+        if (el.atisDecVis) el.atisDecVis.textContent = dec.visibility;
+        if (el.atisDecSky) el.atisDecSky.textContent = dec.sky;
+        if (el.atisDecAltim) el.atisDecAltim.textContent = dec.altimeter;
+        el.atisDecodedStrip.classList.remove('hidden');
+      } else {
+        el.atisDecodedStrip.classList.add('hidden');
+      }
+    }
+
     if (el.atisLiveatcLink) {
       el.atisLiveatcLink.href = primaryIcao
         ? `https://www.liveatc.net/search/?icao=${encodeURIComponent(primaryIcao)}`
@@ -5034,7 +5113,9 @@
       loadWeatherCache,
       evaluatePackVerdicts,
       formatAtisForSpeech,
-      inferFlightCategoryFromMetar
+      inferFlightCategoryFromMetar,
+      decodeMetarSummary,
+      PAWCAST_VERSION
     };
   }
 

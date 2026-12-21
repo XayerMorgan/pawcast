@@ -4000,3 +4000,55 @@ body.is-night-mode .visual-backdrop {
   line-height: 1.45;
   color: var(--ink-muted);
 }
+
+/* Visible QC Version Badge & Decoded Aviation Strip (Pass 7) */
+.version-chip {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #FDBA74;
+  background: rgba(229, 107, 37, 0.14);
+  border: 1px solid rgba(229, 107, 37, 0.4);
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+}
+.atis-decoded-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.atis-decoded-strip.hidden {
+  display: none;
+}
+.atis-dec-cell {
+  background: var(--panel-recessed);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.atis-dec-label {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+.atis-dec-val {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 720px) {
+  .atis-decoded-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

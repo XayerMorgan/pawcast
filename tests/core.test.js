@@ -257,6 +257,34 @@ test('inferFlightCategoryFromMetar: classifies VFR, MVFR, IFR, LIFR accurately',
   assert.equal(api.inferFlightCategoryFromMetar('KSFO 201245Z 28008KT 1/2SM VV002 10/10 A3001'), 'LIFR');
 });
 
+test('decodeMetarSummary: decodes US inHg, international QNH, gusts, VRB & malformed input', () => {
+  const us = api.decodeMetarSummary('KDEN 201453Z 29014G22KT 10SM BKN150 03/M08 A2990');
+  assert.equal(us.wind, '290° @ 14 kt (G22)');
+  assert.equal(us.visibility, '10 SM');
+  assert.equal(us.sky, 'Broken 15,000 ft');
+  assert.equal(us.altimeter, '29.90 inHg');
+
+  const uk = api.decodeMetarSummary('METAR EGKB 201450Z VRB04KT 9999 -DZ OVC010 07/06 Q0996');
+  assert.equal(uk.wind, 'Variable 4 kt');
+  assert.equal(uk.visibility, '10+ km');
+  assert.equal(uk.sky, 'Overcast 1,000 ft');
+  assert.equal(uk.altimeter, '996 hPa (QNH)');
+
+  const empty = api.decodeMetarSummary(null);
+  assert.equal(empty.wind, '—');
+  assert.equal(empty.altimeter, '—');
+});
+
+test('version QC parity: PAWCAST_VERSION matches across app.js, weather.html, and pawcast.html', () => {
+  const fs = require('node:fs');
+  const ver = api.PAWCAST_VERSION;
+  assert.ok(/^v\d+\.\d+\.\d+$/.test(ver), `Expected semver tag, got ${ver}`);
+  const weatherHtml = fs.readFileSync(path.resolve(__dirname, '..', 'weather.html'), 'utf8');
+  const pawcastHtml = fs.readFileSync(path.resolve(__dirname, '..', 'pawcast.html'), 'utf8');
+  assert.ok(weatherHtml.includes(`>${ver}<`), `weather.html must display ${ver}`);
+  assert.ok(pawcastHtml.includes(`>${ver}<`), `pawcast.html must display ${ver}`);
+});
+
 test('pawcast.html standalone bundle integrity (inlined CSS/JS, no dangling links)', () => {
   const fs = require('node:fs');
   const bundlePath = path.resolve(__dirname, '..', 'pawcast.html');
