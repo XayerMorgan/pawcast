@@ -344,6 +344,19 @@
               <!-- Tailored Walk Readiness Checklist -->
               <div id="walk-checklist-row" class="walk-checklist-row" aria-label="Recommended walk gear and actions"></div>
 
+              <!-- Interactive Walk Duration What-If Planner (Pass 11 Vertical Leap) -->
+              <div id="walk-duration-box" class="walk-duration-box" aria-label="Walk duration safety outlook">
+                <div class="walk-dur-head">
+                  <span class="walk-dur-label">WALK PLAN:</span>
+                  <div class="walk-dur-rocker" role="radiogroup" aria-label="Planned walk duration">
+                    <button type="button" class="walk-dur-btn" role="radio" aria-checked="false" data-mins="15">15m</button>
+                    <button type="button" class="walk-dur-btn active" role="radio" aria-checked="true" data-mins="30">30m</button>
+                    <button type="button" class="walk-dur-btn" role="radio" aria-checked="false" data-mins="60">60m</button>
+                  </div>
+                </div>
+                <p id="walk-duration-verdict" class="walk-dur-verdict" aria-live="polite">Checking mid-walk forecast…</p>
+              </div>
+
               <!-- Cross-Pack Alert Banner (shown if another saved dog has stricter risk) -->
               <button type="button" id="pack-advisory-banner" class="pack-advisory-banner hidden"></button>
 

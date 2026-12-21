@@ -330,6 +330,30 @@ test('parseNwsAlerts: sorts Extreme/Severe first, filters expired/test & handles
   assert.deepEqual(api.parseNwsAlerts(null, now), []);
 });
 
+test('evaluateWalkDurationOutlook: flags sunset crossing, rising rain & hot asphalt for 60m walks', () => {
+  const pet = { name: 'Max', size: 'medium', coat: 'double', snout: 'normal', age: 'adult', allergy: 'normal' };
+  const baseCur = { tempC: 15, humidity: 50, windKmh: 8, isDay: true, uv: 2, pop: 5 };
+  const safeHourly = [baseCur, { tempC: 15, humidity: 50, windKmh: 8, isDay: true, uv: 2, pop: 10 }];
+
+  const safe15 = api.evaluateWalkDurationOutlook(15, baseCur, safeHourly, '2026-12-20T17:00:00', pet, new Date('2026-12-20T14:00:00'));
+  assert.equal(safe15.level, 'green');
+  assert.ok(safe15.text.includes('15-min walk stays steady'));
+
+  const crossesSunset = api.evaluateWalkDurationOutlook(60, baseCur, safeHourly, '2026-12-20T17:00:00', pet, new Date('2026-12-20T16:30:00'));
+  assert.equal(crossesSunset.level, 'yellow');
+  assert.ok(crossesSunset.text.includes('crosses sunset'));
+
+  const rainHourly = [baseCur, { tempC: 15, humidity: 80, windKmh: 12, isDay: true, uv: 1, pop: 70 }];
+  const rainy60 = api.evaluateWalkDurationOutlook(60, baseCur, rainHourly, null, pet, new Date('2026-12-20T14:00:00'));
+  assert.equal(rainy60.level, 'yellow');
+  assert.ok(rainy60.text.includes('rain chance rises to 70%'));
+
+  const hotHourly = [baseCur, { tempC: 32, humidity: 45, windKmh: 3, isDay: true, uv: 9, pop: 0 }];
+  const hot60 = api.evaluateWalkDurationOutlook(60, baseCur, hotHourly, null, pet, new Date('2026-12-20T12:00:00'));
+  assert.equal(hot60.level, 'red');
+  assert.ok(hot60.text.includes('burn risk'));
+});
+
 test('version QC parity: PAWCAST_VERSION matches across app.js, weather.html, and pawcast.html', () => {
   const fs = require('node:fs');
   const ver = api.PAWCAST_VERSION;

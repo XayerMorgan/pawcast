@@ -338,6 +338,7 @@
     grassTempVal: document.getElementById('grass-temp-val'),
     pawSafetyDesc: document.getElementById('paw-safety-desc'),
     walkChecklistRow: document.getElementById('walk-checklist-row'),
+    walkDurationVerdict: document.getElementById('walk-duration-verdict'),
     packAdvisoryBanner: document.getElementById('pack-advisory-banner'),
 
     boxHeatSafety: document.getElementById('box-heat-safety'),
@@ -954,6 +955,23 @@
         handleCopyWalkBrief();
       });
     }
+
+    document.querySelectorAll('.walk-dur-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mins = parseInt(btn.dataset.mins, 10) || 30;
+        appState.walkDurationMins = mins;
+        playHardwareClick(660);
+        document.querySelectorAll('.walk-dur-btn').forEach(b => {
+          const isAct = parseInt(b.dataset.mins, 10) === mins;
+          b.classList.toggle('active', isAct);
+          b.setAttribute('aria-checked', isAct ? 'true' : 'false');
+        });
+        if (appState.weather) {
+          const today = appState.weather.daily[0] || {};
+          renderWalkDurationOutlook(appState.weather.current, appState.weather.hourly, today.sunset, getActiveDog());
+        }
+      });
+    });
 
     if (el.heroRealtimeAllergyBar) {
       el.heroRealtimeAllergyBar.addEventListener('click', () => {
@@ -3071,6 +3089,7 @@
     // Render Air Quality first so we can feed allergy status into Walk Checklist & Cross-Pack Alert
     const allergyResult = renderAllergyTelemetry(cur);
     renderWalkChecklist(cur, safety, pet, allergyResult);
+    renderWalkDurationOutlook(cur, data.hourly, todayDaily.sunset, pet);
     renderCrossPackAdvisory(cur, safety, pet, allergyResult);
 
     // Detailed Weather Metrics
@@ -3218,6 +3237,74 @@
         el.verdictPackStrip.classList.add('hidden');
       }
     }
+  }
+
+  function evaluateWalkDurationOutlook(durationMins, cur, hourly, sunsetIso, pet, nowDate = new Date()) {
+    if (!cur || typeof cur.tempC !== 'number') {
+      return { level: 'green', text: 'Select a location to check mid-walk outlook.' };
+    }
+    const mins = Math.max(15, Math.min(120, Number(durationMins) || 30));
+    const endDate = new Date(nowDate.getTime() + mins * 60000);
+    const nextSlot = (Array.isArray(hourly) && hourly.length > 1) ? hourly[1] : null;
+    const nowSaf = calculateDualSafetyIndex(cur.tempC, cur.humidity || 50, cur.windKmh || 5, cur.isDay !== false, cur.uv || 0, pet);
+    const endSaf = nextSlot
+      ? calculateDualSafetyIndex(nextSlot.tempC, nextSlot.humidity || 50, nextSlot.windKmh || 5, nextSlot.isDay !== false, nextSlot.uv || 0, pet)
+      : nowSaf;
+
+    const maxAsphaltF = Math.max(nowSaf.surfaces.asphaltF, endSaf.surfaces.asphaltF);
+    const maxPop = Math.max(cur.pop || 0, nextSlot ? (nextSlot.pop || 0) : 0);
+    const minTempF = Math.min(nowSaf.tempF, endSaf.tempF);
+    const warnings = [];
+    let level = 'green';
+
+    if (maxAsphaltF >= 125) {
+      level = 'red';
+      warnings.push(`asphalt reaches ~${fmtTempF(maxAsphaltF, true)} (burn risk — grass/shade only)`);
+    } else if (maxAsphaltF >= 105) {
+      level = level === 'red' ? 'red' : 'yellow';
+      warnings.push(`pavement warms to ~${fmtTempF(maxAsphaltF, true)}`);
+    }
+
+    if (minTempF < 20) {
+      level = 'red';
+      warnings.push(`frigid air (${fmtTempF(minTempF, true)}) — keep walk brief`);
+    } else if (minTempF < 32) {
+      level = level === 'red' ? 'red' : 'yellow';
+      warnings.push(`below freezing (${fmtTempF(minTempF, true)}) — watch for ice & salt`);
+    }
+
+    if (maxPop >= 45) {
+      level = level === 'red' ? 'red' : 'yellow';
+      warnings.push(`rain chance rises to ${maxPop}% — pack a towel`);
+    }
+
+    if (sunsetIso) {
+      const sunset = new Date(sunsetIso);
+      if (!Number.isNaN(sunset.getTime()) && nowDate < sunset && endDate >= sunset) {
+        level = level === 'red' ? 'red' : 'yellow';
+        const setStr = sunset.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(' AM', 'a').replace(' PM', 'p');
+        warnings.push(`crosses sunset (${setStr}) — bring reflective gear/light`);
+      }
+    }
+
+    if (warnings.length === 0) {
+      return {
+        level: 'green',
+        text: `✓ ${mins}-min walk stays steady · Pavement ~${fmtTempF(nowSaf.surfaces.asphaltF, true)} · ${maxPop}% rain`
+      };
+    }
+    return {
+      level,
+      text: `${level === 'red' ? '🚨' : '⚠️'} ${mins}-min walk: ${warnings.join('; ')}.`
+    };
+  }
+
+  function renderWalkDurationOutlook(cur, hourly, sunsetIso, pet) {
+    if (!el.walkDurationVerdict) return;
+    const mins = appState.walkDurationMins || 30;
+    const res = evaluateWalkDurationOutlook(mins, cur, hourly, sunsetIso, pet);
+    el.walkDurationVerdict.textContent = res.text;
+    el.walkDurationVerdict.className = `walk-dur-verdict level-${res.level}`;
   }
 
   function renderWalkChecklist(cur, safety, pet, allergyResult) {
@@ -5381,6 +5468,7 @@
       computeSolarDaylightMetrics,
       buildWalkBriefText,
       parseNwsAlerts,
+      evaluateWalkDurationOutlook,
       PAWCAST_VERSION
     };
   }

@@ -4189,3 +4189,69 @@ body.is-night-mode .visual-backdrop {
   color: var(--ink-secondary);
   white-space: pre-wrap;
 }
+
+/* Pass 11: Interactive Walk Duration What-If Planner */
+.walk-duration-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--panel-recessed);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.walk-dur-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.walk-dur-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+.walk-dur-rocker {
+  display: inline-flex;
+  background: #0A0D10;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  padding: 2px;
+  gap: 2px;
+}
+.walk-dur-btn {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.walk-dur-btn:hover {
+  color: var(--ink-primary);
+}
+.walk-dur-btn.active {
+  background: var(--signal-amber);
+  color: var(--ink-on-accent);
+  font-weight: 700;
+}
+.walk-dur-verdict {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: #86EFAC;
+  margin: 0;
+}
+.walk-dur-verdict.level-yellow {
+  color: #FDE047;
+}
+.walk-dur-verdict.level-red {
+  color: #FCA5A5;
+}
