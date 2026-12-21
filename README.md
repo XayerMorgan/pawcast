@@ -2,7 +2,7 @@
 
 ![PawCast Logo](pawcast_logo.png)
 
-**PawCast** (Rev 5.0) is a zero-build, client-side meteorological field station, live Doppler precipitation radar, EPA air quality & aeroallergen monitor, and canine walk/pavement safety guide. Styled after classic industrial instruments from Dieter Rams (Braun), Teenage Engineering, and NOAA field hardware, it pairs everyday local weather forecasting with physics-informed outdoor and dog-walking safety guidance.
+**PawCast** (`v5.3.0`) is a zero-build, client-side meteorological field station, live Doppler precipitation radar, EPA air quality & aeroallergen monitor, local aviation D-ATIS/METAR receiver, and canine walk/pavement safety guide. Styled after classic industrial instruments from Dieter Rams (Braun), Teenage Engineering, and NOAA field hardware, it pairs everyday local weather forecasting with physics-informed outdoor and dog-walking safety guidance.
 
 ---
 
@@ -10,7 +10,9 @@
 
 - **Current Weather Hero & Atmospheric Summary** — Live temperature, daily high/low, sky condition, geographic coordinates, dynamic day/night illustrated backdrops, feels-like temperature, humidity & dew point, wind & gusts, sunrise/sunset times, and a one-click real-time allergy/AQI status bar.
 - **Thermodynamic Pavement & Dog Walk Check** — Estimates sun-baked asphalt and lawn surface temperatures from ambient air temperature, UV solar irradiance, day/night state, and wind cooling, flagging freeze/road-salt hazards (`< 32°F`), warm blacktop (`≥ 105°F`), and paw-burn danger (`≥ 125°F`).
-- **Instant Walk Verdict & Multi-Dog Pack Check** — One-glance walkability banner with live air/pavement readouts, 1-click **Best Window** jump, and a side-by-side **Pack Check** strip showing every saved dog's status (`Good`, `Coat Advised`, `Frosty`, `Warm`, `Pollen Watch`, `Alert`) with 1-click profile switching.
+- **Instant Walk Verdict, Multi-Dog Pack Check & 1-Click Copy Brief** — One-glance walkability banner with live air/pavement readouts, 1-click **Best Window** jump, a side-by-side **Pack Check** strip showing every saved dog's status (`Good`, `Coat Advised`, `Frosty`, `Warm`, `Pollen Watch`, `Alert`) with 1-click profile switching, and a **📋 Copy Brief** button to share a structured walk/weather brief via clipboard.
+- **Braun Solar Daylight & Golden-Hour Arc** — Live semicircular daylight horizon gauge inside Today's Weather Summary showing sunrise, sunset, Golden Hour cooling window, and remaining daylight.
+- **Local Aviation Meteorology (FAA D-ATIS, NOAA METAR, VHF Audio & LiveATC)** — Serverless Netlify Function (`netlify/functions/atis.mjs`) + local NOAA NWS fallback providing live FAA Digital ATIS broadcasts, global ICAO METARs, a 4-cell plain-English decoder (`Wind`, `Visibility`, `Sky / Ceiling`, `Altimeter`), FAA Flight Category (`VFR`/`MVFR`/`IFR`/`LIFR`), nearby airport switcher, synthesized Web Speech **VHF Radio Readout**, and 1-click **LiveATC** links.
 - **Multi-Dog Pack Roster & Personalized Thresholds** — Maintain multiple dog profiles (size, coat type, brachycephalic/flat-faced snout, pollen sensitivity, and age group) with instant switching, automatic `localStorage` persistence, undoable deletion, and JSON/standalone HTML backup export.
 - **Rolling 7-Day Weather, Pollen & Walk Almanac** — Guaranteed 7-day daily outlook displaying high/low temperatures, rain probability, peak wind (`mph`/`km/h`), daily dominant allergen/pollen tier, and personalized walk status badges, paired with a **Best Walk Hours Today** recommendation strip.
 - **Live-Scrubbable 24-Hour Horizon SVG Chart** — Custom cubic-Bézier temperature curve with precipitation probability bars and an O(1) hover/drag/keyboard (`←`/`→`) waveform reticle that updates air, feels-like, pavement, rain, wind, and UV telemetry in real time.

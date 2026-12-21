@@ -302,3 +302,42 @@
 1. **Modularize `app.js` (4,700+ LOC) into Clean ES Modules / Sections + CI Script:** Split telemetry fetchers, safety/pollen physics, and UI renderers cleanly (while preserving `build_single_html.py` zero-build bundling) to keep long-term maintainability high.
 2. **Real-Time Browser Offline Simulation & Service Worker Offline Test:** Add an automated Playwright/Node offline-mode test that cuts network mid-session and verifies the timestamped `"Offline — showing cached reading"` banner and `Retry Now` recovery end-to-end.
 3. **Interactive Daylight / Solar Arc & Golden-Hour Walk Window Indicator:** Add a subtle Braun-style solar altitude/golden-hour bar on the hero card showing sunrise, solar noon (peak asphalt heat), and sunset so dog owners see the coolest walk windows at a glance.
+
+---
+
+## Run 3 — Passes 7, 8 & 9: Visible QC Version (`v5.3.0`), Plain-English ATIS Decoder, Solar Daylight Arc & Copy Walk Brief (2026-12-20)
+- **Run 3 Baseline Anchor:** `BASELINE_SHA=c8aa726` | **Verify Command:** `node --check app.js; node --check netlify/functions/atis.mjs; python build_single_html.py; node tests/core.test.js`
+
+### Shipped Across Passes 7–9
+1. **Pass 7 (`2e7b2aa`) — Visible QC Version Badge & Plain-English Aviation Decoder:**
+   - Added visible `v5.3.0` hardware version badge in header (`#app-version-badge`) and footer (`#footer-version-tag`) backed by `PAWCAST_VERSION` in `app.js`, with automated parity test across `app.js`, `weather.html`, and `pawcast.html`.
+   - Added `decodeMetarSummary(rawText)` and a 4-cell plain-English decoded aviation strip (`WIND`, `VISIBILITY`, `SKY / CEILING`, `ALTIMETER`) above raw FAA D-ATIS/METAR teletype.
+2. **Pass 8 (`7888d37`) — Expansive Vertical & Lateral Leaps:**
+   - **Vertical Leap:** Added `computeSolarDaylightMetrics()` and Braun-style **Solar Daylight & Golden-Hour SVG Arc** (`#solar-arc-card`) inside *Today's Weather Summary* showing sunrise, sunset, Golden Hour cooling start, and live sun position/daylight remaining.
+   - **Lateral Leap:** Added `buildWalkBriefText()` and 1-click **`📋 Copy Brief`** button (`#copy-walk-brief-btn`) on the Instant Walk Verdict strip to share structured walk + pack conditions with family or dog walkers.
+3. **Pass 9 — Live Verification, Docs Sync & Production Netlify Deploy:**
+   - Verified `v5.3.0` header/footer badges, `#solar-arc-card`, `📋 Copy Brief` toast (`"Copied walk brief for New York to clipboard!"`), and plain-English decoded METAR (`KNYC`, `VFR`, `Variable 5 kt`, `10 SM`, `Overcast 9,500 ft`, `29.93 inHg`) live in headless browser with **0 console errors**.
+   - Synced `README.md`, `HELP.md`, and `pawcast.html` (`680.2 KB`), **23/23 unit tests PASS**, and deployed `v5.3.0` live to `https://pawcast-xm.netlify.app`.
+
+### Playbook Upgrade (Run 3)
+- **Run 3 lesson:** Maintaining a single `PAWCAST_VERSION` constant asserted by `tests/core.test.js` against `weather.html` and `pawcast.html` eliminates any ambiguity about whether local files, standalone bundles, Git, and live Netlify are running the exact same build. **New rule:** Bump `PAWCAST_VERSION` on every release cycle and assert version parity in `tests/core.test.js` before deploying.
+
+### Final Run 3 Scorecard
+| Dimension | Run 3 Base (`c8aa726`) | Final (`v5.3.0`) | Evidence |
+| :--- | :---: | :---: | :--- |
+| 1. Core Value | 9 | **9.5 → 9** | Live FAA D-ATIS + plain-English METAR decoder + Solar Daylight/Golden-Hour Arc + 1-click Copy Walk Brief verified live & in 23 tests. |
+| 2. UX & Flow | 9 | **9** | 1-click Copy Brief, decoded aviation strip for non-pilots, visible `v5.3.0` QC badge. |
+| 3. Visual Craft | 9 | **9** | Braun Solar Daylight SVG arc, 4-cell decoded aviation bar, crisp `v5.3.0` header chip. |
+| 4. Sound & Feedback | 5 | **5** | `UNVERIFIED (headless-blocked)` — Web Audio & Web Speech VHF readout cannot be heard in headless runner (hard-capped at 5). |
+| 5. Performance | 8 | **8** | 0 console errors; instant O(1) solar Bezier math & clipboard copy. |
+| 6. Code & Asset Health | 9 | **9** | **23/23** automated tests including version parity across `app.js`, `weather.html`, and `pawcast.html`; idempotent build. |
+| 7. Resilience & Data Safety | 9 | **9** | Seamless local NOAA fallback when `/.netlify/functions/atis` is absent; malformed/null input guards across all decoders. |
+| 8. Accessibility | 9 | **9** | Full ARIA labels on Solar Arc, decoded aviation strip, and Copy Brief; high-contrast `VFR`/`MVFR`/`IFR`/`LIFR` badges. |
+| 9. Identity | 9 | **9** | Unmistakable Braun/NOAA/Avionics field station. |
+| 10. Signature Wow | 9 | **9** | 24h waveform scrubber + Multi-Dog Pack Check + Solar Daylight Arc + Live FAA D-ATIS VHF Readout. |
+| **Average** | **8.5** | **8.5** | (Held strictly to evidence-capped integer scale with Sound hard-capped at 5.) |
+
+### Next Run Targets & Bold Bets
+1. **Bold Lateral Bet — Live Severe Weather / NWS Alert Ticker:** Fetch active official NOAA NWS Alerts (`api.weather.gov/alerts/active?point=lat,lon`, CORS-enabled!) for Heat Advisories, Air Quality Alerts, Wind Chill Warnings, and Severe Thunderstorm Watches and display a high-contrast hardware warning ticker above the Walk Verdict when active.
+2. **Bold Vertical Bet — Interactive "What-If" Departure Time / Walk Duration Planner:** Let users tap a 15 / 30 / 60-minute walk duration pill to check if pavement heat, UV, rain, or sunset will cross a safety threshold mid-walk before they leave home.
+3. **Modularize `app.js` (~5,100 LOC) into ES Modules + Automated Offline Playwright Test:** Split physics, telemetry, aviation, and UI renderers cleanly while keeping `build_single_html.py` bundling them into zero-dependency `pawcast.html`.
