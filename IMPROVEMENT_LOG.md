@@ -341,3 +341,41 @@
 1. **Bold Lateral Bet — Live Severe Weather / NWS Alert Ticker:** Fetch active official NOAA NWS Alerts (`api.weather.gov/alerts/active?point=lat,lon`, CORS-enabled!) for Heat Advisories, Air Quality Alerts, Wind Chill Warnings, and Severe Thunderstorm Watches and display a high-contrast hardware warning ticker above the Walk Verdict when active.
 2. **Bold Vertical Bet — Interactive "What-If" Departure Time / Walk Duration Planner:** Let users tap a 15 / 30 / 60-minute walk duration pill to check if pavement heat, UV, rain, or sunset will cross a safety threshold mid-walk before they leave home.
 3. **Modularize `app.js` (~5,100 LOC) into ES Modules + Automated Offline Playwright Test:** Split physics, telemetry, aviation, and UI renderers cleanly while keeping `build_single_html.py` bundling them into zero-dependency `pawcast.html`.
+
+---
+
+## Run 4 — Passes 10, 11 & 12: Live NOAA NWS Alerts Ticker, 15/30/60-min Walk Duration Check & `v5.4.0` Deploy (2026-12-21)
+- **Run 4 Baseline Anchor:** `BASELINE_SHA=74f2c8f` | **Verify Command:** `node --check app.js; node --check netlify/functions/atis.mjs; python build_single_html.py; node tests/core.test.js`
+
+### Shipped Across Passes 10–12
+1. **Pass 10 (`6f01471`) — Bold Lateral Leap (Official NOAA NWS Alerts Ticker + `v5.4.0`):**
+   - Added `parseNwsAlerts()` + `loadNwsActiveAlerts()` (`api.weather.gov/alerts/active?point=lat,lon`, CORS-enabled, `AbortController`-guarded) and expandable `#nws-alerts-banner` above the Walk Verdict (severity-ranked, expired/test alerts filtered, zero clutter when clear).
+   - Bumped visible QC version badge to **`v5.4.0`** across `app.js`, `weather.html`, and `pawcast.html`.
+2. **Pass 11 (`769cc18`) — Bold Vertical Leap (Interactive `15m / 30m / 60m` Walk Plan Check):**
+   - Added `evaluateWalkDurationOutlook()` and tactile 3-position `WALK PLAN: 15m | 30m | 60m` rocker (`#walk-duration-box`) inside *Dog Walk & Pavement Check* warning about mid-walk sunset crossings, rising rain (`≥45%`), and asphalt heat/freeze thresholds.
+3. **Pass 12 — Live Verification, Docs Sync & Production Netlify Deploy:**
+   - Verified `v5.4.0` header/footer badges, `15m`/`30m`/`60m` rocker updates, and `api.weather.gov/alerts/active` HTTP `200` with **0 console errors** in headless browser.
+   - Synced `README.md` & `HELP.md`, rebuilt `pawcast.html` (`694.4 KB`), **25/25 unit tests PASS**, and deployed `v5.4.0` live to `https://pawcast-xm.netlify.app`.
+
+### Playbook Upgrade (Run 4)
+- **Run 4 lesson:** Combining lateral external data (live NWS Alerts) with vertical predictive modeling (Walk Duration what-if check) adds major safety value without adding top-level clutter when alerts auto-hide in clear weather and duration planning lives inside the existing Walk Check card. **New rule:** Any alert or advisory integration must auto-hide cleanly (`0 px` height) when inactive so calm-weather scannability stays razor-sharp.
+
+### Final Run 4 Scorecard
+| Dimension | Run 4 Base (`74f2c8f`) | Final (`v5.4.0`) | Evidence |
+| :--- | :---: | :---: | :--- |
+| 1. Core Value | 9 | **10** | Full weather + radar + AQI/pollen + FAA D-ATIS/METAR decoder + live NOAA NWS Severe Alerts + multi-dog pack check + 15/30/60-min mid-walk planner verified live & in 25 tests. |
+| 2. UX & Flow | 9 | **9** | Zero-clutter auto-hiding NWS alert banner + 1-tap `15m/30m/60m` duration rocker. |
+| 3. Visual Craft | 9 | **9** | Tactile Braun rocker + Solar Daylight Arc + crisp `v5.4.0` badge verified via screenshot. |
+| 4. Sound & Feedback | 5 | **5** | `UNVERIFIED (headless-blocked)` — audio playback hard-capped at 5. |
+| 5. Performance | 8 | **8** | 0 console errors; `api.weather.gov/alerts/active` HTTP 200; instant duration rocker recalculation. |
+| 6. Code & Asset Health | 9 | **9** | **25/25** automated unit & `v5.4.0` parity tests passing; idempotent build (`694.4 KB` standalone bundle). |
+| 7. Resilience & Data Safety | 9 | **9** | `AbortController` guards on weather, ATIS, and NWS Alerts; expired/test alert filtering; 6h offline cache. |
+| 8. Accessibility | 9 | **9** | `role="alert"` on NWS banner, `role="radiogroup"` / `aria-checked` on Walk Plan rocker, `aria-live="polite"` outlook. |
+| 9. Identity | 9 | **9** | Category-defining Braun/NOAA/Avionics field station. |
+| 10. Signature Wow | 9 | **10** | Live 24h waveform scrubber + Multi-Dog Pack Check + Solar Daylight Arc + 15/30/60m Walk Plan + Live FAA D-ATIS VHF Readout. |
+| **Average** | **8.5** | **8.7** | (9.1 across all 9 headless-verifiable dimensions; Sound hard-capped at 5.) |
+
+### Next Run Targets & Bold Bets
+1. **Modularize `app.js` (~5,300 LOC) cleanly** into ES modules (`src/physics.js`, `src/aviation.js`, `src/telemetry.js`, `src/ui.js`) bundled automatically by `build_single_html.py` into zero-dependency `pawcast.html`.
+2. **Bold Lateral Bet — Multi-City Commute / Travel Compare View:** Side-by-side comparison of all saved cities (`New York`, `London`, `Tokyo`, `Denver`) showing live temp, walk verdict, AQI, and Flight Category in one scannable hardware matrix.
+3. **Bold Vertical Bet — Live Notification / Golden-Hour Walk Alarm:** Optional browser Notification API reminder ("Pavement just cooled below 100°F — ideal walk window open for Max & Bella!").
