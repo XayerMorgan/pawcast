@@ -47,12 +47,7 @@
     lon: -74.0060
   };
 
-  const DEFAULT_FAVORITES = [
-    { id: 'loc_nyc', label: '', name: 'New York', state: 'New York', country: 'United States', lat: 40.7128, lon: -74.0060 },
-    { id: 'loc_lon', label: '', name: 'London', state: 'England', country: 'United Kingdom', lat: 51.5074, lon: -0.1278 },
-    { id: 'loc_tok', label: '', name: 'Tokyo', state: 'Tokyo', country: 'Japan', lat: 35.6762, lon: 139.6503 },
-    { id: 'loc_lax', label: '', name: 'Los Angeles', state: 'California', country: 'United States', lat: 34.0522, lon: -118.2437 }
-  ];
+  const DEFAULT_FAVORITES = [];
 
   const EMBEDDED_STATE_SCRIPT_ID = 'pawcast-embedded-state';
   let pristineDocumentHtml = null;
@@ -166,8 +161,8 @@
       saveJSON('pawcast_favorites', cleaned);
       return cleaned;
     }
-    saveJSON('pawcast_favorites', DEFAULT_FAVORITES);
-    return DEFAULT_FAVORITES.map(f => ({ ...f }));
+    saveJSON('pawcast_favorites', []);
+    return [];
   }
 
   const embeddedState = readEmbeddedState();
@@ -198,11 +193,12 @@
   const initialDogs = initDogsPack(preferEmbedded ? embeddedState.dogs : null);
   const initialActiveId = (preferEmbedded && embeddedState.activeDogId) || getStorageString('pawcast_active_dog_id', initialDogs[0].id);
   const initialFavorites = initFavoritesList(preferEmbedded ? embeddedState.favorites : null);
-  const rawInitialLocation = (preferEmbedded && embeddedState.location) || loadJSON('pawcast_location', DEFAULT_LOCATION);
-  const initialLocation = normalizeLocation(rawInitialLocation, 0) || { ...DEFAULT_LOCATION };
+  const savedLocationRaw = (preferEmbedded && embeddedState.location) || loadJSON('pawcast_location', null);
+  const initialLocation = savedLocationRaw ? (normalizeLocation(savedLocationRaw, 0) || null) : null;
 
   let appState = {
     location: initialLocation,
+    needsLocation: !initialLocation,
     units: getStorageString('pawcast_units', 'imperial'),
     source: getStorageString('pawcast_source', 'openmeteo'),
     dogs: initialDogs,
@@ -588,14 +584,19 @@
     capturePristineDocumentSnapshot();
     syncEmbeddedStateTag(false);
     setupEventListeners();
+    setupFirstRunGate();
     initQuickNavScrollSpy();
     updateUIPreferences();
     renderDogRosterChips();
     renderFavoriteChips();
+    registerServiceWorker();
+    if (!appState.location) {
+      showFirstRunGate();
+      return;
+    }
     initLiveRadarMap();
     initAutoRefreshSystem();
     fetchWeatherData(appState.location);
-    registerServiceWorker();
   }
 
   function registerServiceWorker() {
@@ -1031,7 +1032,7 @@
     if (el.radarRecenterBtn) {
       el.radarRecenterBtn.addEventListener('click', () => {
         playHardwareClick(740);
-        updateRadarCenter(appState.location.lat, appState.location.lon, DEFAULT_RADAR_ZOOM);
+        if (appState.location) updateRadarCenter(appState.location.lat, appState.location.lon, DEFAULT_RADAR_ZOOM);
       });
     }
 
@@ -1540,6 +1541,8 @@
           const normLoc = normalizeLocation(parsed.location, 0);
           if (normLoc) {
             appState.location = normLoc;
+            appState.needsLocation = false;
+            hideFirstRunGate();
             saveJSON('pawcast_location', appState.location);
           }
         }
@@ -1810,6 +1813,10 @@
 
   async function triggerRefresh() {
     if (appState.isRefreshing) return;
+    if (!appState.location) {
+      showFirstRunGate();
+      return;
+    }
     appState.isRefreshing = true;
 
     [el.refreshNowBtn, el.headerRefreshBtn].forEach(btn => {
@@ -1839,8 +1846,19 @@
   const MIN_RADAR_ZOOM = 3;
   const MAX_RADAR_ZOOM = 7;
 
+  function labelRadarCityPin() {
+    if (!appState.radarCityMarker || !appState.location) return;
+    const node = appState.radarCityMarker.getElement();
+    if (!node) return;
+    const name = getLocationDisplayName(appState.location);
+    node.setAttribute('aria-label', `Selected city: ${name}`);
+    node.setAttribute('role', 'img');
+    node.setAttribute('title', `Selected city: ${name}`);
+  }
+
   function initLiveRadarMap() {
-    if (!window.L || !el.radarMapEl) return;
+    if (!window.L || !el.radarMapEl || !appState.location) return;
+    if (appState.radarMap) return;
 
     appState.radarMap = L.map(el.radarMapEl, {
       center: [appState.location.lat, appState.location.lon],
@@ -1865,13 +1883,16 @@
     const cityIcon = L.divIcon({
       className: 'radar-city-pin-wrapper',
       html: '<div class="radar-city-pin"></div>',
-      iconSize: [14, 14],
-      iconAnchor: [7, 7]
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
     });
     appState.radarCityMarker = L.marker([appState.location.lat, appState.location.lon], {
       icon: cityIcon,
-      interactive: false
+      interactive: true,
+      keyboard: true,
+      title: `Selected city: ${getLocationDisplayName(appState.location)}`
     }).addTo(appState.radarMap);
+    labelRadarCityPin();
 
     appState.radarMap.on('zoom zoomend', updateRadarZoomTracker);
     updateRadarZoomTracker();
@@ -2015,6 +2036,7 @@
       appState.radarMap.setView([lat, lon], zoom);
       if (appState.radarCityMarker) {
         appState.radarCityMarker.setLatLng([lat, lon]);
+        labelRadarCityPin();
       }
       updateRadarZoomTracker();
     }
@@ -2031,6 +2053,10 @@
   }
 
   async function fetchWeatherData(loc) {
+    if (!loc) {
+      showFirstRunGate();
+      return;
+    }
     setStationSyncState('syncing');
     const displayTitle = getLocationDisplayName(loc);
     el.cityName.textContent = displayTitle;
@@ -2491,7 +2517,7 @@
   function renderAllergyTelemetry(curWeather) {
     if (!el.pollenGrassVal) return null;
     const pet = getActiveDog();
-    const profile = computeAeroallergenProfile(curWeather, appState.airQuality, appState.location.lat);
+    const profile = computeAeroallergenProfile(curWeather, appState.airQuality, appState.location ? appState.location.lat : 0);
     appState.todayAllergyProfile = profile;
 
     if (el.allergyDataSourceTag) {
@@ -2833,7 +2859,12 @@
       else solarHeatMultiplier = 1.0;
     }
 
-    const maxSolarAdd = 45;
+    // Peak sun-add of +60°F matches the cited 40–60°F asphalt-over-air range
+    // (AAHA: https://www.aaha.org/resources/how-to-protect-dog-paws-from-hot-pavement/).
+    // WSU CVM, citing Berens, JAMA 1970: asphalt ~125°F at 77°F air (~+48°F) and
+    // ~135°F at 86°F air (~+49°F) in calm sun. UV scales the add; wind cools 0.2°F/mph.
+    // Caution band 105°F and burn band 125°F follow WSU CVM / Royal Kennel Club guidance.
+    const maxSolarAdd = 60;
     const windCooling = windMph * 0.2;
     const asphaltAdd = (maxSolarAdd * solarHeatMultiplier) - windCooling;
     const asphaltF = Math.round(Math.max(tempF, tempF + Math.max(0, asphaltAdd)));
@@ -3142,6 +3173,7 @@
     appState._lastAllergyResult = allergyResult;
     renderQuickVerdictStrip(cur, safety, pet, bestWindowLabel, allergyResult);
     renderHourlyForecast(data.hourly);
+    renderCharlieDesk(cur, safety, pet, data, allergyResult, bestWindowLabel);
   }
 
   function evaluatePackVerdicts(dogs, cur, allergyResult = null) {
@@ -3201,7 +3233,10 @@
       } else if (safety.heatStatus === 'yellow') {
         el.verdictHeadline.textContent = `Warm outdoors — bring water for ${pet.name}`;
       } else {
-        el.verdictHeadline.textContent = `Good to walk ${pet.name} now — surfaces & air look comfortable`;
+        const aqiMissing = !(allergyResult && allergyResult.profile && allergyResult.profile.hasLiveAqi);
+        el.verdictHeadline.textContent = aqiMissing
+          ? `Good to walk ${pet.name} now — surfaces look comfortable; air quality unavailable`
+          : `Good to walk ${pet.name} now — surfaces and air look comfortable`;
       }
     }
     if (el.verdictPillAir) {
@@ -3761,7 +3796,7 @@
         text.setAttribute('y', String(p.y - 12));
         text.setAttribute('fill', '#CFCAC0');
         text.setAttribute('font-family', 'JetBrains Mono, monospace');
-        text.setAttribute('font-size', '11');
+        text.setAttribute('font-size', '12');
         text.setAttribute('font-weight', '500');
         text.setAttribute('text-anchor', 'middle');
         text.textContent = `${Math.round(p.val)}°`;
@@ -3774,7 +3809,7 @@
         timeTxt.setAttribute('y', String(height - 10));
         timeTxt.setAttribute('fill', '#A3A096');
         timeTxt.setAttribute('font-family', 'JetBrains Mono, monospace');
-        timeTxt.setAttribute('font-size', '11');
+        timeTxt.setAttribute('font-size', '12');
         timeTxt.setAttribute('text-anchor', 'middle');
         timeTxt.textContent = p.timeStr;
         g.appendChild(timeTxt);
@@ -3837,7 +3872,7 @@
     selPillTxt.setAttribute('y', String(Math.max(16, selPt.y - 20)));
     selPillTxt.setAttribute('fill', '#FDBA74');
     selPillTxt.setAttribute('font-family', 'JetBrains Mono, monospace');
-    selPillTxt.setAttribute('font-size', '11');
+    selPillTxt.setAttribute('font-size', '12');
     selPillTxt.setAttribute('font-weight', '700');
     selPillTxt.setAttribute('text-anchor', 'middle');
     selPillTxt.textContent = `${selPt.timeStr} · ${Math.round(selPt.val)}°`;
@@ -3916,6 +3951,7 @@
       card.className = `hour-card ${isSelected ? 'is-selected' : ''}`;
       card.dataset.hourIdx = String(idx);
       card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      card.tabIndex = isSelected ? 0 : -1;
       card.innerHTML = `
         <span class="hour-time">${timeStr}</span>
         <span class="hour-emoji" aria-hidden="true">${cond.emoji}</span>
@@ -3985,6 +4021,7 @@
         const isSel = Number(card.dataset.hourIdx) === idx;
         card.classList.toggle('is-selected', isSel);
         card.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+        card.tabIndex = isSel ? 0 : -1;
         if (isSel) activeCard = card;
       });
       // Keep active hour card horizontally visible inside scroller during scrubbing (no page jump)
@@ -4129,6 +4166,8 @@
       lon: Number(Number(loc.longitude).toFixed(4))
     };
     saveJSON('pawcast_location', appState.location);
+    appState.needsLocation = false;
+    hideFirstRunGate();
     syncEmbeddedStateTag();
     el.locationInput.value = '';
     if (el.clearSearchBtn) el.clearSearchBtn.classList.add('hidden');
@@ -4201,6 +4240,10 @@
       results = await fetchTerm(trimmed, count);
     }
 
+    if ((stateHint || zipCode) && results.length) {
+      const usOnly = results.filter((r) => /united states|usa/i.test(r.country || ''));
+      if (usOnly.length) results = usOnly;
+    }
     if (stateHint && results.length) {
       const hintLower = stateHint.toLowerCase();
       results.sort((a, b) => {
@@ -4313,14 +4356,18 @@
           lon: Number(lon.toFixed(4))
         };
         saveJSON('pawcast_location', appState.location);
+        appState.needsLocation = false;
+        hideFirstRunGate();
         syncEmbeddedStateTag();
         renderFavoriteChips();
+        if (!appState.radarMap) initLiveRadarMap();
         fetchWeatherData(appState.location);
         showToast(`Location updated to ${appState.location.name}.`, { type: 'success' });
       },
       (err) => {
         showToast(`Could not access GPS location: ${err.message}`, { type: 'error' });
-        fetchWeatherData(appState.location);
+        if (appState.location) fetchWeatherData(appState.location);
+        else showFirstRunGate();
       },
       { timeout: 10000 }
     );
@@ -4363,7 +4410,10 @@
       selectBtn.addEventListener('click', () => {
         playHardwareClick(680);
         appState.location = { ...fav };
+        appState.needsLocation = false;
+        hideFirstRunGate();
         saveJSON('pawcast_location', appState.location);
+        if (!appState.radarMap) initLiveRadarMap();
         syncEmbeddedStateTag();
         renderFavoriteChips();
         fetchWeatherData(appState.location);
@@ -4400,6 +4450,10 @@
 
   function addCurrentLocationToFavorites() {
     const loc = appState.location;
+    if (!loc) {
+      showFirstRunGate();
+      return;
+    }
     if (appState.favorites.some(f => isSameLocation(f, loc))) {
       showToast(`${getLocationDisplayName(loc)} is already in Saved Cities.`, { type: 'info' });
       return;
@@ -4595,7 +4649,10 @@
     const shouldActivate = (el.locSetActiveCheckbox && el.locSetActiveCheckbox.checked) || wasActive;
     if (shouldActivate) {
       appState.location = { ...updatedLoc };
+      appState.needsLocation = false;
+      hideFirstRunGate();
       saveJSON('pawcast_location', appState.location);
+      if (!appState.radarMap) initLiveRadarMap();
     }
 
     syncEmbeddedStateTag();
@@ -4929,7 +4986,7 @@
     window.speechSynthesis.speak(utter);
   }
 
-  const PAWCAST_VERSION = 'v5.4.0';
+  const PAWCAST_VERSION = 'v6.0.0';
 
   // ==========================================================================
   // OFFICIAL NOAA NWS ACTIVE WEATHER ALERTS TICKER (Pass 10 Lateral Leap)
@@ -5173,7 +5230,12 @@
     if (typeof window !== 'undefined' && window.location && /^https?:$/.test(window.location.protocol)) {
       try {
         const q = `/.netlify/functions/atis?lat=${encodeURIComponent(loc.lat.toFixed(4))}&lon=${encodeURIComponent(loc.lon.toFixed(4))}${requestedIcao ? `&icao=${encodeURIComponent(requestedIcao)}` : ''}`;
-        const res = await fetch(q, signal ? { signal } : undefined);
+        let res = await fetch(q, signal ? { signal } : undefined);
+        if (!res.ok && res.status >= 500) {
+          await new Promise((resolve) => setTimeout(resolve, 700));
+          if (reqId !== appState._atisReqSeq) return;
+          res = await fetch(q, signal ? { signal } : undefined);
+        }
         if (res.ok) {
           const ct = res.headers.get('content-type') || '';
           if (ct.includes('application/json')) {
@@ -5200,7 +5262,7 @@
   function renderAviationAtis(payload, loc, requestedIcao = '') {
     if (!el.atisMetarText) return;
     if (!payload || (!payload.activeStation && !payload.datis)) {
-      if (el.atisStationTitle) el.atisStationTitle.textContent = `No nearby aviation METAR/ATIS station found for ${loc.name}`;
+      if (el.atisStationTitle) el.atisStationTitle.textContent = `ATIS temporarily unavailable for ${loc.name}`;
       if (el.atisInfoPill) el.atisInfoPill.textContent = 'UNAVAILABLE';
       if (el.atisSourceTag) el.atisSourceTag.textContent = 'Live on Netlify';
       if (el.atisDatisBlock) el.atisDatisBlock.classList.add('hidden');
@@ -5449,6 +5511,288 @@
     }
   }
 
+
+  function showFirstRunGate() {
+    const gate = document.getElementById('first-run-gate');
+    if (!gate) return;
+    gate.classList.remove('hidden');
+    gate.setAttribute('aria-hidden', 'false');
+    const chassis = document.querySelector('.station-chassis');
+    if (chassis) chassis.inert = true;
+    const gps = document.getElementById('first-run-gps-btn');
+    if (gps) gps.focus();
+  }
+
+  function hideFirstRunGate() {
+    const gate = document.getElementById('first-run-gate');
+    if (!gate) return;
+    gate.classList.add('hidden');
+    gate.setAttribute('aria-hidden', 'true');
+    const chassis = document.querySelector('.station-chassis');
+    if (chassis) chassis.inert = false;
+  }
+
+  function setupFirstRunGate() {
+    const gps = document.getElementById('first-run-gps-btn');
+    const search = document.getElementById('first-run-search-btn');
+    if (gps) gps.addEventListener('click', () => {
+      playHardwareClick(740);
+      getUserGeolocation();
+    });
+    if (search) search.addEventListener('click', () => {
+      playHardwareClick(700);
+      hideFirstRunGate();
+      if (el.locationInput) el.locationInput.focus();
+    });
+    const packEdit = document.getElementById('pack-deck-edit-btn');
+    if (packEdit) packEdit.addEventListener('click', () => {
+      playHardwareClick(700);
+      openPetModal();
+    });
+    const scroller = el.hourlyScroller;
+    if (scroller) {
+      scroller.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const cards = Array.from(scroller.querySelectorAll('.hour-card'));
+        if (!cards.length) return;
+        e.preventDefault();
+        const current = cards.findIndex((c) => c.tabIndex === 0);
+        const next = e.key === 'ArrowRight'
+          ? Math.min(cards.length - 1, Math.max(0, current) + 1)
+          : Math.max(0, (current < 0 ? 0 : current) - 1);
+        selectHourIndex(next, true);
+        cards[next].focus();
+      });
+    }
+  }
+
+  function charlieStateFor(safety, cur, allergyResult) {
+    if (cur && (cur.pop >= 50 || (cur.weatherCode >= 51 && cur.weatherCode <= 99))) return 'rain';
+    if (safety && (safety.surfaces.asphaltF >= 105 || safety.heatStatus === 'red' || safety.pawStatus === 'red' && safety.tempF >= 80)) return 'heat';
+    if (allergyResult && allergyResult.profile && allergyResult.profile.maxScore >= 3.5) return 'sniff';
+    if (safety && (safety.pawStatus === 'yellow' || safety.heatStatus === 'yellow')) return 'caution';
+    return 'happy';
+  }
+
+  function setCharlieSprite(img, state) {
+    if (!img) return;
+    const file = {
+      happy: 'assets/charlie/charlie-happy.webp',
+      caution: 'assets/charlie/charlie-caution.webp',
+      heat: 'assets/charlie/charlie-heat.webp',
+      rain: 'assets/charlie/charlie-rain.webp',
+      sniff: 'assets/charlie/charlie-sniff.webp'
+    }[state] || 'assets/charlie/charlie-happy.webp';
+    if (img.getAttribute('src') !== file) img.setAttribute('src', file);
+  }
+
+  function pawDialState(safety) {
+    if (!safety) return { label: 'Waiting for surface estimate', angle: -70 };
+    if (safety.tempF < 20) return { label: `Freeze hazard · ${fmtTempF(safety.surfaces.asphaltF, true)}`, angle: -80 };
+    if (safety.tempF < 32) return { label: `Chilly ground · ${fmtTempF(safety.surfaces.asphaltF, true)}`, angle: -50 };
+    if (safety.surfaces.asphaltF >= 125) return { label: `Burn risk · ${fmtTempF(safety.surfaces.asphaltF, true)}`, angle: 70 };
+    if (safety.surfaces.asphaltF >= 105) return { label: `Caution · ${fmtTempF(safety.surfaces.asphaltF, true)}`, angle: 25 };
+    return { label: `Safe · ${fmtTempF(safety.surfaces.asphaltF, true)}`, angle: -20 };
+  }
+
+  function renderWalkSafetyTimeline(hourly) {
+    const root = document.getElementById('walk-safety-timeline');
+    const summary = document.getElementById('walk-timeline-summary');
+    const nowTag = document.getElementById('walk-timeline-now');
+    if (!root) return;
+    root.innerHTML = '';
+    if (!Array.isArray(hourly) || !hourly.length) {
+      if (summary) summary.textContent = 'Timeline unavailable until the hourly forecast loads.';
+      return;
+    }
+    let safe = 0, caution = 0, alert = 0;
+    hourly.slice(0, 24).forEach((h, idx) => {
+      const saf = calculateDualSafetyIndex(h.tempC, h.humidity, h.windKmh, h.isDay, h.uv);
+      const worst = statusRank(saf.pawStatus) >= statusRank(saf.heatStatus) ? saf.pawStatus : saf.heatStatus;
+      const word = worst === 'red' ? 'Alert' : worst === 'yellow' ? 'Caution' : 'Safe';
+      if (word === 'Safe') safe += 1;
+      else if (word === 'Caution') caution += 1;
+      else alert += 1;
+      const slot = document.createElement('div');
+      slot.className = `walk-safety-slot ${word === 'Safe' ? 'safe' : word === 'Caution' ? 'caution' : 'alert'}`;
+      const timeStr = idx === 0 ? 'Now' : h.time.toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
+      slot.innerHTML = `<span>${escapeHtml(timeStr)}</span><span class="slot-word">${word}</span>`;
+      slot.title = `${timeStr}: ${word}. Pavement ~${fmtTempF(saf.surfaces.asphaltF, true)}. Rain ${h.pop}%`;
+      root.appendChild(slot);
+    });
+    if (nowTag) nowTag.textContent = `Now ${hourly[0] ? fmtTempC(hourly[0].tempC, true) : '—'}`;
+    if (summary) summary.textContent = `${safe} hours Safe, ${caution} hours Caution, ${alert} hours Alert. Each hour shows a word, not color alone.`;
+  }
+
+  function gearForDog(dog, safety, allergyResult) {
+    const items = [];
+    if (!dog || !safety) return items;
+    if (safety.surfaces.asphaltF >= 105) items.push({ title: 'Shaded trail', copy: `Pavement is about ${fmtTempF(safety.surfaces.asphaltF, true)}. Prefer grass and shade for ${dog.name}.` });
+    if (safety.surfaces.asphaltF >= 125) items.push({ title: 'Paw booties', copy: `Asphalt is in the burn-risk range for ${dog.name}. Booties or a different route are advised.` });
+    if (safety.tempF < 36 && (dog.size === 'small' || dog.coat === 'short' || dog.coat === 'hairless' || dog.age === 'puppy' || dog.age === 'senior')) {
+      items.push({ title: 'Coat or sweater', copy: `${dog.name}'s size, coat, or age means extra warmth on this walk.` });
+    }
+    if (dog.snout === 'brachy' && (safety.heatStatus !== 'green' || safety.tempF >= 75)) {
+      items.push({ title: 'Cooling harness / short loop', copy: `${dog.name} is flat-faced, so heat and humidity need a shorter, calmer walk.` });
+    }
+    if (dog.coat === 'dark' && safety.surfaces.asphaltF >= 95) {
+      items.push({ title: 'Shade breaks', copy: `${dog.name}'s dark coat absorbs more sun. Plan shade and water.` });
+    }
+    if (dog.allergy === 'sensitive' && allergyResult && allergyResult.profile && allergyResult.profile.maxScore >= 3.5) {
+      items.push({ title: 'Paw wipe kit', copy: `${dog.name} is allergy-sensitive. Wipe paws and coat after grass or pollen exposure.` });
+    }
+    if (!items.length) items.push({ title: 'Standard walk kit', copy: `Water, leash, and a 7-second pavement check are enough for ${dog.name} right now.` });
+    return items;
+  }
+
+  function renderPackDeck(cur, safety, allergyResult) {
+    const cards = document.getElementById('pack-profile-cards');
+    const gear = document.getElementById('pack-gear-deck');
+    const speech = document.getElementById('charlie-pack-speech');
+    if (!cards) return;
+    const active = getActiveDog();
+    cards.innerHTML = appState.dogs.map((dog) => {
+      const saf = cur ? calculateDualSafetyIndex(cur.tempC, cur.humidity, cur.windKmh, cur.isDay, cur.uv, dog) : null;
+      const status = saf ? saf.pawPill : 'Waiting';
+      return `<button type="button" class="pack-profile-card ${dog.id === active.id ? 'is-active' : ''}" data-pack-card-id="${escapeHtml(dog.id)}" role="listitem">
+        <strong>${escapeHtml(dog.name)}</strong>
+        <p>${escapeHtml(status)}</p>
+        <div class="pack-trait-row">
+          <span class="pack-trait">${escapeHtml(capitalize(dog.size))} size</span>
+          <span class="pack-trait">${escapeHtml(capitalize(dog.coat))} coat</span>
+          <span class="pack-trait">${dog.snout === 'brachy' ? 'Flat-faced snout' : 'Standard snout'}</span>
+          <span class="pack-trait">${escapeHtml(capitalize(dog.age))}</span>
+          <span class="pack-trait">${dog.allergy === 'sensitive' ? 'Allergy-sensitive' : 'No known allergies'}</span>
+        </div>
+      </button>`;
+    }).join('');
+    cards.querySelectorAll('[data-pack-card-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playHardwareClick(720);
+        setActiveDog(btn.dataset.packCardId);
+      });
+    });
+    const items = gearForDog(active, safety, allergyResult);
+    if (gear) {
+      gear.innerHTML = items.map((item) => `<article class="gear-card"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.copy)}</p></article>`).join('');
+    }
+    if (speech) {
+      speech.textContent = `${active.name}: ${capitalize(active.size)} size, ${active.coat} coat, ${active.snout === 'brachy' ? 'flat-faced snout' : 'standard snout'}, ${active.age}. These traits change today's walk advice.`;
+    }
+  }
+
+  function rainCountdown(hourly) {
+    if (!Array.isArray(hourly) || !hourly.length) return { label: '—', detail: 'Hourly rain forecast unavailable.', minutes: null };
+    if ((hourly[0].pop || 0) >= 50) return { label: 'Now', detail: `Rain chance is ${hourly[0].pop}% this hour.`, minutes: 0 };
+    for (let i = 1; i < hourly.length; i++) {
+      if ((hourly[i].pop || 0) >= 50) {
+        const mins = i * 60;
+        return { label: `${mins} MIN`, detail: `Rain chance reaches ${hourly[i].pop}% around ${hourly[i].time.toLocaleTimeString('en-US', { hour: 'numeric', hour12: true })}.`, minutes: mins };
+      }
+    }
+    return { label: 'None in 24h', detail: 'No hour in the next day reaches a 50% rain chance.', minutes: null };
+  }
+
+  function renderCharlieDesk(cur, safety, pet, data, allergyResult, bestWindowLabel) {
+    const state = charlieStateFor(safety, cur, allergyResult);
+    setCharlieSprite(document.getElementById('charlie-overview-sprite'), state);
+    setCharlieSprite(document.getElementById('charlie-atlas-sprite'), state === 'happy' ? 'caution' : state);
+    setCharlieSprite(document.getElementById('charlie-pack-sprite'), state);
+    setCharlieSprite(document.getElementById('charlie-sniff-sprite'), 'sniff');
+    setCharlieSprite(document.getElementById('charlie-radar-sprite'), 'rain');
+
+    const speech = document.getElementById('charlie-overview-speech');
+    if (speech && safety) {
+      speech.textContent = `Watch the surfaces for ${pet.name}. Asphalt is about ${fmtTempF(safety.surfaces.asphaltF, true)} and lawn is about ${fmtTempF(safety.surfaces.grassF, true)}. ${safety.pawTitle}.`;
+    }
+
+    const dial = pawDialState(safety);
+    const needle = document.getElementById('paw-dial-needle');
+    const dialLabel = document.getElementById('paw-dial-label');
+    if (needle) needle.setAttribute('transform', `rotate(${dial.angle} 100 100)`);
+    if (dialLabel) dialLabel.textContent = dial.label;
+
+    const aspStatus = document.getElementById('atlas-asphalt-status');
+    const lawnStatus = document.getElementById('atlas-lawn-status');
+    if (aspStatus && safety) {
+      aspStatus.textContent = safety.surfaces.asphaltF >= 125 ? 'Burn risk' : safety.surfaces.asphaltF >= 105 ? 'Caution' : safety.tempF < 32 ? 'Cold watch' : 'Paw safe';
+    }
+    if (lawnStatus && safety) {
+      lawnStatus.textContent = safety.surfaces.grassF < 32 ? 'Cold lawn' : 'Lawn check';
+    }
+    const compare = document.getElementById('atlas-compare-copy');
+    if (compare && safety) {
+      compare.textContent = `Asphalt ~${fmtTempF(safety.surfaces.asphaltF, true)} versus lawn ~${fmtTempF(safety.surfaces.grassF, true)}. Prefer the cooler surface for ${pet.name}.`;
+    }
+
+    const setTxt = (id, val) => { const n = document.getElementById(id); if (n) n.textContent = val; };
+    if (cur) {
+      setTxt('atlas-air-temp', fmtTempC(cur.tempC, true));
+      setTxt('atlas-feels-temp', fmtTempC(cur.feelsC, true));
+      setTxt('atlas-uv-val', `${cur.uv} (${getUvCategory(cur.uv)})`);
+      setTxt('atlas-best-window', bestWindowLabel || '—');
+      setTxt('sniff-air-temp', `Air ${fmtTempC(cur.tempC, true)}`);
+      setTxt('sniff-humidity', `Humidity ${cur.humidity}%`);
+      setTxt('radar-wind-readout', `Wind ${appState.units === 'imperial' ? Math.round(cur.windKmh * 0.621371) + ' mph' : Math.round(cur.windKmh) + ' km/h'}`);
+    }
+
+    const legend = document.getElementById('walk-plan-legend');
+    if (legend && data && data.hourly) {
+      const bits = [15, 30, 60].map((mins) => {
+        const res = evaluateWalkDurationOutlook(mins, cur, data.hourly, data.daily[0] && data.daily[0].sunset, pet);
+        const word = res.level === 'red' ? 'Alert' : res.level === 'yellow' ? 'Caution' : 'Safe';
+        return `${mins} min: ${word}`;
+      });
+      legend.textContent = bits.join(' · ');
+    }
+
+    renderWalkSafetyTimeline(data && data.hourly);
+    renderPackDeck(cur, safety, allergyResult);
+
+    const sniffSpeech = document.getElementById('charlie-sniff-speech');
+    const riskCopy = document.getElementById('sniff-allergy-risk-copy');
+    if (allergyResult && allergyResult.profile) {
+      const p = allergyResult.profile;
+      const aqiWord = p.hasLiveAqi ? `AQI ${p.usAqi}` : 'AQI unavailable';
+      if (sniffSpeech) sniffSpeech.textContent = `Pollen peak is ${p.dominantName} at ${p.maxScore.toFixed(1)} / 10. ${aqiWord}. Wipe paws if ${pet.name} walks through grass.`;
+      if (riskCopy) {
+        riskCopy.textContent = pet.allergy === 'sensitive'
+          ? `${pet.name} is allergy-sensitive. Current estimated pollen/mold peak is ${p.maxScore.toFixed(1)} / 10 (${p.dominantName}).`
+          : `${pet.name} has no saved allergy flag. Current estimated pollen/mold peak is ${p.maxScore.toFixed(1)} / 10 (${p.dominantName}).`;
+      }
+      const aqiWordEl = document.getElementById('sniff-aqi-word');
+      if (aqiWordEl) aqiWordEl.textContent = p.hasLiveAqi ? (p.usAqi <= 50 ? 'Good' : p.usAqi <= 100 ? 'Moderate' : 'Unhealthy range') : 'Unavailable';
+    } else if (sniffSpeech) {
+      sniffSpeech.textContent = 'Air quality data is unavailable. Pollen estimates will appear when the service responds.';
+    }
+
+    const rain = rainCountdown(data && data.hourly);
+    setTxt('rain-countdown-val', rain.label);
+    setTxt('rain-countdown-detail', rain.detail);
+    const radarSpeech = document.getElementById('charlie-radar-speech');
+    if (radarSpeech) radarSpeech.textContent = rain.minutes === 0
+      ? 'Rain is already likely. Check radar before heading out.'
+      : rain.minutes
+        ? `Incoming rain in about ${rain.minutes} minutes. A short walk may still fit if surfaces are safe.`
+        : 'No 50% rain hour is showing in the next day. Still check radar for nearby cells.';
+    const qwTitle = document.getElementById('quick-walk-title');
+    const qwCopy = document.getElementById('quick-walk-copy');
+    if (qwTitle && qwCopy && safety) {
+      const rainSoon = rain.minutes !== null && rain.minutes <= 60;
+      const surfaceOk = safety.pawStatus === 'green' && safety.heatStatus !== 'red';
+      if (rainSoon && surfaceOk) {
+        qwTitle.textContent = 'Quick walk: go now';
+        qwCopy.textContent = `A 15-minute route on grass looks workable before rain. Surfaces: ${safety.pawPill}.`;
+      } else if (!surfaceOk) {
+        qwTitle.textContent = 'Quick walk: wait or change route';
+        qwCopy.textContent = `${safety.pawTitle}. ${safety.pawDesc}`;
+      } else {
+        qwTitle.textContent = 'Quick walk: conditions look steady';
+        qwCopy.textContent = rain.detail;
+      }
+    }
+  }
+
   if (typeof globalThis !== 'undefined' && globalThis.__PAWCAST_EXPORT_TEST_HOOKS__) {
     globalThis.__PAWCAST_TEST_API__ = {
       calculateSurfaceTemps,
@@ -5469,6 +5813,10 @@
       buildWalkBriefText,
       parseNwsAlerts,
       evaluateWalkDurationOutlook,
+      charlieStateFor,
+      pawDialState,
+      rainCountdown,
+      gearForDog,
       PAWCAST_VERSION
     };
   }

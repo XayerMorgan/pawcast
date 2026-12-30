@@ -79,11 +79,25 @@ def optimize_assets() -> dict[str, bytes]:
             (ROOT / fname).write_bytes(data)
             generated[fname] = data
 
-        # Compact 128px logo data URI for inline header emblem
-        logo128 = rgba.resize((128, 128), Image.Resampling.LANCZOS)
-        lbuf = io.BytesIO()
-        logo128.save(lbuf, format="PNG", optimize=True)
-        generated["logo_inline.png"] = lbuf.getvalue()
+        # Compact 96px header emblem for the live site and standalone bundle
+        logo96 = rgba.resize((96, 96), Image.Resampling.LANCZOS)
+        webp_buf = io.BytesIO()
+        logo96.save(webp_buf, format="WEBP", quality=82, method=6)
+        logo_webp = webp_buf.getvalue()
+        (ROOT / "logo-96.webp").write_bytes(logo_webp)
+        generated["logo-96.webp"] = logo_webp
+        generated["logo_inline.png"] = logo_webp
+
+    for sprite in (
+        "charlie-happy.webp",
+        "charlie-caution.webp",
+        "charlie-heat.webp",
+        "charlie-rain.webp",
+        "charlie-sniff.webp",
+    ):
+        sprite_path = ROOT / "assets" / "charlie" / sprite
+        if sprite_path.exists():
+            generated[sprite] = sprite_path.read_bytes()
 
     return generated
 
@@ -100,7 +114,7 @@ def build() -> Path:
     js = (ROOT / "app.js").read_text(encoding="utf-8")
 
     favicon_uri = to_data_uri(assets["favicon-32.png"], "image/png")
-    logo_uri = to_data_uri(assets["logo_inline.png"], "image/png")
+    logo_uri = to_data_uri(assets["logo-96.webp"], "image/webp")
     day_webp_uri = to_data_uri(assets["field_station_day.webp"], "image/webp")
     night_webp_uri = to_data_uri(assets["field_station_night.webp"], "image/webp")
 
@@ -122,6 +136,19 @@ def build() -> Path:
     html = html.replace('href="favicon-32.png"', f'href="{favicon_uri}"')
     html = html.replace('href="icon-180.png"', f'href="{logo_uri}"')
     html = html.replace('src="pawcast_logo.png"', f'src="{logo_uri}"')
+    html = html.replace('src="logo-96.webp"', f'src="{logo_uri}"')
+    for sprite in (
+        "charlie-happy.webp",
+        "charlie-caution.webp",
+        "charlie-heat.webp",
+        "charlie-rain.webp",
+        "charlie-sniff.webp",
+    ):
+        if sprite in assets:
+            html = html.replace(
+                f'src="assets/charlie/{sprite}"',
+                f'src="{to_data_uri(assets[sprite], "image/webp")}"',
+            )
     html = re.sub(r'\s*<link\s+rel="manifest"[^>]+>', '', html)
     html = re.sub(r'\s*<link\s+rel="preload"\s+as="image"[^>]+>', '', html)
 

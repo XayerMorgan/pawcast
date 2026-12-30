@@ -1,5 +1,5 @@
 /* PawCast Service Worker — Network-First Shell with Offline Cache Fallback; Weather APIs Network-Only */
-const CACHE_NAME = 'pawcast-shell-v9';
+const CACHE_NAME = 'pawcast-shell-v11';
 const SHELL_ASSETS = [
   './',
   './weather.html',
@@ -7,11 +7,17 @@ const SHELL_ASSETS = [
   './app.js',
   './manifest.webmanifest',
   './favicon-32.png',
+  './logo-96.webp',
   './icon-180.png',
   './icon-192.png',
   './icon-512.png',
   './field_station_day.webp',
-  './field_station_night.webp'
+  './field_station_night.webp',
+  './assets/charlie/charlie-happy.webp',
+  './assets/charlie/charlie-caution.webp',
+  './assets/charlie/charlie-heat.webp',
+  './assets/charlie/charlie-rain.webp',
+  './assets/charlie/charlie-sniff.webp'
 ];
 
 self.addEventListener('install', (event) => {

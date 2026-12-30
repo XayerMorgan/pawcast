@@ -48,6 +48,12 @@ test('calculateSurfaceTemps: hot sunny day raises asphalt above air temp', () =>
   assert.equal(s.grassF, 86);
 });
 
+test('calculateSurfaceTemps: peak sun can add up to the cited 60F asphalt range', () => {
+  const s = api.calculateSurfaceTemps(80, true, 9, 0);
+  assert.ok(s.asphaltF >= 80 + 55, `Expected near +60F sun add, got asphalt ${s.asphaltF}`);
+  assert.ok(s.asphaltF <= 80 + 60, `Sun add should not exceed 60F, got asphalt ${s.asphaltF}`);
+});
+
 test('calculateSurfaceTemps: night or UV=0 keeps asphalt at air temp', () => {
   const s = api.calculateSurfaceTemps(40, false, 0, 5);
   assert.equal(s.asphaltF, 40);
@@ -308,7 +314,7 @@ test('buildWalkBriefText: formats crisp shareable brief with pack verdicts', () 
     'NOW',
     'imperial'
   );
-  assert.ok(txt.includes('PawCast (v5.4.0) — New York'));
+  assert.ok(txt.includes('PawCast (v6.0.0) — New York'));
   assert.ok(txt.includes('Pack Check: Max (Good) · Bella (Coat Advised)'));
   assert.ok(txt.includes('Best Window: NOW'));
 });
@@ -352,6 +358,19 @@ test('evaluateWalkDurationOutlook: flags sunset crossing, rising rain & hot asph
   const hot60 = api.evaluateWalkDurationOutlook(60, baseCur, hotHourly, null, pet, new Date('2026-12-20T12:00:00'));
   assert.equal(hot60.level, 'red');
   assert.ok(hot60.text.includes('burn risk'));
+});
+
+test('v6 helpers: rain countdown, paw dial, and gear stay honest with missing data', () => {
+  const emptyRain = api.rainCountdown(null);
+  assert.equal(emptyRain.label, '—');
+  const dial = api.pawDialState({ tempF: 88, surfaces: { asphaltF: 128 } });
+  assert.ok(/Burn risk/.test(dial.label));
+  const gear = api.gearForDog(
+    { name: 'Bella', size: 'small', coat: 'short', snout: 'brachy', allergy: 'sensitive', age: 'adult' },
+    { tempF: 86, heatStatus: 'yellow', surfaces: { asphaltF: 120 } },
+    { profile: { maxScore: 5.2 } }
+  );
+  assert.ok(gear.some((g) => /booties|Shaded|Cooling|Paw wipe/i.test(g.title)));
 });
 
 test('version QC parity: PAWCAST_VERSION matches across app.js, weather.html, and pawcast.html', () => {

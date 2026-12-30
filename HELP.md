@@ -1,121 +1,176 @@
-# PawCast User Guide & Help Manual
+# PawCast User Guide
 
-Welcome to **PawCast**. This guide explains every control, gauge, forecast panel, and customization option in the station interface.
+Welcome to **PawCast** (`v6.0.0`). Professor Charlie hosts the walk desk. This guide matches the current screens, labels, and tabs.
 
----
-
-## 1. Finding Locations & Managing Saved Cities
-
-- **Search by City or Postal Code:** Type at least 2 characters into the top search bar (`Search city or postal code...`) and choose a match from the dropdown suggestions.
-- **Use Current GPS Location:** Click the compass arrow button inside the right edge of the search bar to query your device's GPS coordinates.
-- **Saved Cities Bar:** Below the main header, click **+ Save City** to pin your active location as a quick-access chip. Click any saved city chip to switch immediately, or click `×` on a chip to remove it.
+On a first visit, PawCast asks **Where should we check the walk?** Choose **Use my location** or **Search for a city**. It does not silently open on New York.
 
 ---
 
-## 2. Units & Station Options Drawer
+## Words and acronyms used in the app
 
-### Temperature & Wind Units
-Use the top-right rocker switch to toggle between:
-- **`°F / mph`** — Fahrenheit, miles per hour, inches of precipitation, miles of visibility, and inches of mercury (`inHg`).
-- **`°C / km/h`** — Celsius, kilometers per hour, millimeters of precipitation, kilometers of visibility, and hectopascals (`hPa`).
-
-### Options Drawer (`⚙️ Options`)
-Click **Options** in the header to expand advanced station settings:
-- **Weather Data Source:**
-  - *Open-Meteo Global Forecast* — Worldwide high-resolution weather, UV, and visibility data.
-  - *NOAA National Weather Service (US)* — Official US government hourly forecasts for United States locations, automatically supplemented with Open-Meteo almanac data to guarantee a complete 7-day outlook. (Non-US locations automatically fall back to Open-Meteo.)
-- **Auto-Refresh & Manual Sync:** Choose automatic polling every `5`, `10`, `15`, or `30` minutes, or set to `Off (Manual only)`. Click the circular sync icon at any time to refresh weather and radar frames immediately.
-- **Ambient Sound (`Weather Audio`):** Toggles procedural Web Audio sound effects—tactile clicks on buttons, radar sonar pings, and live ambient weather soundscapes (rain & wind during precipitation, breeze & songbirds by day, or crickets at night).
-- **Official Weather.gov Forecast:** Opens the exact latitude/longitude point forecast on `forecast.weather.gov` in a new tab.
-
----
-
-## 3. Managing Dog Profiles ("My Dogs")
-
-PawCast tailors heat advisories, daily walk tags, AQI warnings, and pollen reminders to the active dog selected in the **My Dogs** bar.
-
-1. **Quick Switch:** Click any dog chip (for example, `🐾 Max` or `🐾 Bella`) in the **My Dogs** strip to recalculate all walk and allergy guidance immediately.
-2. **Add or Edit a Dog:** Click **Dog: [Name]** in the header or **+ Add Dog** in the sub-bar to open the **Manage Dogs & Walk Preferences** dialog.
-3. **Profile Attributes & How They Affect Guidance:**
-   - **Size & Weight:** Small/toy dogs (`< 20 lbs`) receive slightly earlier thermal caution offsets and cold-weather reminders; large/giant breeds warm up faster during exertion.
-   - **Coat Type:** Thick/double coats and black/dark coats add solar/thermal heat-retention offsets (`+3°F` adjusted heat index).
-   - **Snout Shape:** Selecting *Flat-Faced / Brachycephalic* (e.g., Bulldogs, Pugs, Frenchies) lowers heat-stress thresholds (`+5°F` heat offset) and tightens poor air quality warnings (`+20` effective AQI sensitivity).
-   - **Pollen & Environmental Allergies:** Selecting *Allergy-Sensitive* increases daily and real-time pollen caution sensitivity so paw-wiping and coat-rinsing reminders trigger earlier.
-   - **Age Group:** Puppies (`< 1 year`) and Seniors (`7+ years`) receive more conservative heat comfort thresholds (`+2°F` offset).
-4. **Export Backup:** Inside the dog profile modal, click **Export Backup** to download a `.json` file (`pawcast_pack_config_YYYY-MM-DD.json`) containing all saved dogs, favorite cities, and station settings.
+- **AQI** — Air Quality Index. The US EPA 0–500 scale for outdoor air pollution. 0–50 is Good, 51–100 Moderate, 101–150 Unhealthy for Sensitive Groups, 151+ Unhealthy.
+- **EPA** — United States Environmental Protection Agency, the agency behind the AQI scale.
+- **NOAA** — National Oceanic and Atmospheric Administration. PawCast uses NOAA’s National Weather Service for US forecasts, alerts, and some airport observations.
+- **NWS** — National Weather Service, the NOAA office that publishes US forecasts and alerts.
+- **CAMS** — Copernicus Atmosphere Monitoring Service. Open-Meteo uses CAMS for air-quality and, in Europe, live pollen counts.
+- **UV** — Ultraviolet index, a measure of sun strength. Higher UV helps heat dark pavement.
+- **ATIS** — Automatic Terminal Information Service, a repeating airport weather and runway broadcast.
+- **D-ATIS** — Digital ATIS, the text form of that airport broadcast.
+- **METAR** — Meteorological Aerodrome Report, a coded airport weather observation.
+- **VFR / MVFR / IFR / LIFR** — Flight categories from clear visual flying to very poor visibility.
+- **PM2.5 / PM10** — Fine and coarse airborne particles, measured in micrograms per cubic meter.
+- **O₃** — Ground-level ozone, a lung irritant that often peaks on warm sunny afternoons.
 
 ---
 
-## 4. Reading the Hero Weather & Pavement Panels
+## 1. First run, search, and saved cities
 
-### Current Weather Card (Left)
-- Displays coordinates, city name, date, current sky condition, ambient temperature, daily high/low, and a clickable **Real-Time Allergy & AQI Bar** at the bottom that scrolls smoothly to the full Air Quality & Allergens section.
-- Automatically shifts between daytime and nighttime visual themes based on local solar state.
-
-### Today's Weather Summary (Top Right)
-- Summarizes overall outdoor comfort (`COMFORTABLE`, `CRISP / BRISK`, `WARM & HUMID`, `HEAT ADVISORY`, or `FREEZING`) alongside **Feels Like**, **Humidity & Dew Point**, **Wind & Gusts**, **Allergy & Pollen**, **Air Quality (AQI)**, and **Sunrise / Sunset**.
-
-### Dog Walk & Pavement Check (Bottom Right)
-Estimates ground surface temperatures using ambient temperature, UV index, daylight, and wind cooling:
-- **`< 32°F` (Chilly Ground / Freeze Hazard):** Watch for ice and chemical road salt; consider booties or wiping paws after walks (`< 20°F` triggers a red Freeze Hazard).
-- **`32°F – 104°F` (Paws Safe):** Asphalt and grass surfaces are within comfortable walking ranges.
-- **`105°F – 124°F` (Warm Pavement — Amber):** Sun-lit blacktop is heating up; prefer grassy strips or shaded sidewalks.
-- **`125°F+` (Hot Asphalt — Red):** Direct-sun asphalt can burn paw pads; stick strictly to grass or walk early/late.
-
-> **The 7-Second Rule:** Estimates cannot account for every local road material or shade canopy. Always press the back of your bare hand firmly against sun-exposed pavement for **7 full seconds**—if it is too hot to hold comfortably, it is too hot for your dog's paws.
+- **First-run prompt:** If no city is saved yet, the location dialog appears before any forecast loads.
+- **Search:** Type at least 2 characters in **Search city or ZIP...** and pick a result. `/` focuses the search box.
+- **GPS:** Use the compass button in the search bar, or **Use my location** on first run. Location needs `https://` or `http://localhost`.
+- **Cities bar:** Saved cities appear as chips. Click a chip to switch. Use the pencil to edit and `×` to remove.
+- **+ Save:** Pins the current city. The gear beside Cities opens **Manage Saved Locations**.
 
 ---
 
-## 5. 7-Day Almanac, Best Walk Hours & 24-Hour Horizon
+## 2. Units, Options, and shortcuts
 
-- **7-Day Weather, Allergy & Walk Forecast:** Shows a rolling 7-day strip starting with `TODAY`. Hover or tap any card for a detailed tooltip breakdown of high/low temps, rain chance, wind, UV, pollen channel scores, and estimated peak pavement temperature.
-- **Best Hours Outdoors Today:** Scans the next 24 hours and highlights up to 5 upcoming hourly slots with the safest combination of pavement temperature, heat index, and low rain probability.
-- **24-Hour Outlook:** Combines a smooth orange temperature curve, blue precipitation probability bars, and green/amber/red safety dots above an interactive horizontal strip of hourly cards.
+Use the **°F / mph** or **°C / km/h** switch in the header.
 
----
+Click **Options** to open:
+- **Weather Data Source:** Open-Meteo Global Forecast, or NOAA National Weather Service (US).
+- **Auto-Refresh:** Every 5, 10, 15, or 30 minutes, or Off. The circular refresh button updates weather now.
+- **Weather Audio:** Off by default. Turn it on for clicks and ambient weather sound.
+- **Save Local HTML:** Downloads a standalone copy with your dogs and cities baked in.
+- **Official Weather.gov:** Opens the official forecast for the current coordinates.
 
-## 6. Live Doppler Radar
-
-- **Play / Pause Loop:** Click **Play Radar** to animate historical (`Live Radar`) and short-term forecast (`Forecast`) precipitation frames from RainViewer.
-- **Pan & Zoom:** Drag to pan and use `+` / `−` to zoom between **Zoom 3** (continental view) and **Zoom 7** (regional storm tracking, maximum native free tile resolution).
-- **Rain Intensity Scale:** Color-coded from light rain (cool blue) through moderate/heavy (amber/orange) to severe convection (crimson).
-
----
-
-## 7. Air Quality, Pollen Spectrum & Allergen Guide
-
-- **4-Channel Pollen & Mold Bars:** Displays `0–10` indices (`LOW`, `MODERATE`, `HIGH`) for **Grass / Turf Pollen**, **Tree Pollen**, **Ragweed & Weeds**, and **Mold & Damp Spores**.
-- **EPA Air Quality Strip:** Reports **US EPA AQI** (`0–500`), **PM2.5 Fine** (`µg/m³`), **PM10 Dust** (`µg/m³`), and **Ground-Level Ozone (`O₃`)** (`µg/m³`).
-- **Inline `?` Tooltips & Allergen Guide Drawer:**
-  - Hover or focus any `?` badge next to a pollen channel or AQI metric for an instant summary tooltip.
-  - Click any `?` badge—or click **Allergen Guide** in the panel header—to open the full 8-card reference manual, filterable by *All Definitions*, *Pollens & Mold*, or *Air Quality & Particulates*.
+Keyboard shortcuts outside text fields:
+- `/` search
+- `R` refresh
+- `U` toggle units
+- `←` / `→` scrub the 24-hour chart when it is focused
+- On the hourly card strip, `←` / `→` move between hours
+- `Esc` closes the dog dialog, location dialog, Allergen Guide, or Options drawer
 
 ---
 
-## 8. Troubleshooting & Keyboard Shortcuts
+## 3. Tabs
 
-- **`Esc` Key:** Closes whichever overlay is open (Dog Profile dialog, Allergen Guide drawer, or Header Options drawer).
-- **No Sound When Clicking Toggles:** Ambient sound and hardware clicks default to **Off** to respect browser autoplay policies. Open **Options → Weather Audio: On** to enable sound.
-- **GPS Location Fails:** Ensure location permissions are granted in your browser settings and that the page is served via `https://` or `http://localhost` rather than `file://`.
-- **Background Tab Countdown:** Auto-refresh uses wall-clock timestamps; if your browser suspends background tabs, PawCast automatically checks elapsed time and refreshes as soon as you return to the tab.
+The jump bar has seven tabs:
 
+1. **Overview** — Charlie, walk verdict, pavement atlas, walk plan, 24-hour walk-safety timeline, weather summary, best walk hours, and the 7-day strip.
+2. **7-Day** — Jumps to the 7-day forecast on Overview. Select a day for details.
+3. **24-Hour** — Temperature curve, rain bars, hour inspector, and hourly cards.
+4. **Pack** — **Charlie's Pack Deck**, with dog cards and gear advice.
+5. **Air & Pollen** — Sniff lab with AQI gauges, pollen jars, and paw-care cards.
+6. **Radar & ATIS** — Rain radar, storm countdown, and the airport ATIS/METAR panel below it.
+7. **Details** — Rain chance, wind, UV, humidity, dew point, and pressure.
 
 ---
 
-## Keyboard Shortcuts, Pack Check & Offline Cache
+## 4. Overview: verdict, paw test, and pavement estimate
 
-- **Keyboard Shortcuts (outside text fields & modals):**
-  - `/` — Jump straight to the city/ZIP search box.
-  - `R` — Trigger an immediate weather & radar refresh.
-  - `U` — Toggle between Imperial (`°F / mph`) and Metric (`°C / km/h`).
-  - `←` / `→` (when the 24-Hour chart is focused) — Scrub hour-by-hour through the 24-hour temperature & pavement telemetry timeline.
-  - `Esc` — Close any open modal, Options drawer, or allergen popover.
-- **Multi-Dog Pack Check:** Whenever 2 or more dogs are saved, the Instant Walk Verdict strip displays a **Pack Check** row comparing every dog's status (`Good`, `Coat Advised`, `Frosty`, `Warm`, `Pollen Watch`, `Alert`). Click any dog badge to switch active telemetry in one click.
-- **24-Hour Waveform Scrubber:** Hover or drag directly across the 24-Hour temperature curve to glide the amber reticle and inspect exact air, feels-like, pavement, rain, wind, and UV values in real time.
-- **Offline Fallback Cache:** PawCast caches up to 8 recent cities in `localStorage` for 6 hours. If you lose connectivity or an API rate-limits, PawCast displays your last-known reading with a clear timestamped banner and a **Retry Now** button.
-- **Solar Daylight & Golden-Hour Arc:** Located inside *Today's Weather Summary*, showing sunrise, sunset, live sun position, Golden Hour cooling start time, and remaining daylight so you can time cooler evening walks.
-- **1-Click Copy Walk Brief (`📋 Copy Brief`):** Copies a clean, shareable summary of city weather, estimated pavement temperature, Pack Check verdicts, and best walk window to your clipboard.
-- **Local Aviation ATIS & METAR (`ATIS` tab):** Automatically tunes the nearest reporting airport for live FAA Digital ATIS (on Netlify) and raw NOAA METAR, decodes Wind/Visibility/Sky/Altimeter into plain English, offers a browser-synthesized **Play VHF Readout**, and links directly to **LiveATC.net** for that airport.
-- **Visible QC Version Badge:** The current release version (e.g., `v5.3.0`) appears in both the header next to *PawCast* and the footer so you can verify Git, standalone `pawcast.html`, and live Netlify deploys match.
-- **Official NOAA NWS Severe Weather Alerts:** Whenever the National Weather Service issues an active Warning or Advisory for your US location, an expandable alert banner appears at the top of the station above the Walk Verdict (auto-hidden when no alerts are active).
-- **Walk Plan Duration Rocker (`15m / 30m / 60m`):** Tap your planned walk length inside *Dog Walk & Pavement Check* to verify whether pavement heat, freezing temps, rain probability, or sunset will cross a safety threshold before you return.
+Professor Charlie’s speech uses the live air, asphalt, and lawn numbers. The verdict banner, **RIGHT NOW FOR [DOG]**, says whether it is a good time to walk. If air quality did not load, the banner says surfaces look comfortable and that air quality is unavailable. It does not invent an AQI.
+
+### 7-second paw test
+The dial is a reminder, not a sensor. Press the back of your bare hand on sunlit pavement for **7 seconds**. If you cannot hold it comfortably, the pavement is too hot for paws. The dial also shows the estimated asphalt temperature in words such as **Safe**, **Caution**, or **Burn risk**.
+
+### Pavement estimate
+PawCast estimates asphalt and lawn temperatures from air temperature, UV, day or night, and wind. Direct sun can heat dark asphalt about **40–60°F** above air temperature. The model can add up to **+60°F** at peak sun, then subtract a little for wind. Lawn is estimated a few degrees cooler than air.
+
+Open **How we estimate pavement and veterinary sources** for the AAHA, WSU, Royal Kennel Club, and AVMA notes.
+
+Typical asphalt bands:
+- Below **32°F**: chilly or freeze watch; look for ice and road salt.
+- **32°F to 104°F**: paws generally safe, still do the hand test.
+- **105°F to 124°F**: warm pavement; prefer grass and shade.
+- **125°F and up**: burn risk; stay off sunlit asphalt.
+
+These are estimates, not measurements.
+
+### Walk Plan
+Choose **15 min**, **30 min**, or **60 min**. PawCast checks whether that walk would cross sunset, rising rain, hot asphalt, or freezing ground. The line under the buttons reports Safe, Caution, or Alert for each length.
+
+### 24-hour walk-safety timeline
+Each hour is labeled with a time and a word: **Safe**, **Caution**, or **Alert**. Color is never the only signal.
+
+### Pack Check and Copy Brief
+If two or more dogs are saved, **Pack Check** compares their walk status. **Copy Brief** copies a short weather and walk summary.
+
+---
+
+## 5. Pack: dog profiles and walk gear
+
+**Charlie's Pack Deck** is the main place to see how each dog changes the advice. Each card shows size, coat, snout, age, and allergy status, plus the current walk result.
+
+Click a card to make that dog active. Click **Edit dog profiles**, the header **Dog: [Name]** button, **+ Dog**, or a dog chip’s pencil to open **Manage Dogs & Walk Preferences**.
+
+Traits that change guidance:
+- **Size:** Small dogs get cold sooner.
+- **Coat:** Double or dark coats hold or absorb more heat. Hairless or short coats need more cold protection.
+- **Snout:** Flat-faced / brachycephalic dogs overheat sooner and are treated as more sensitive to poor air.
+- **Allergies:** Allergy-sensitive dogs get earlier paw-wipe and coat reminders.
+- **Age:** Puppies and seniors get more conservative heat and cold advice.
+
+The gear cards then suggest things such as a shaded trail, booties, a coat, a shorter loop, or a paw-wipe kit.
+
+In the dialog, **Export** downloads `pawcast_pack_config_YYYY-MM-DD.json`. **Import** restores a backup. **Save Dog** stores the profile in this browser.
+
+---
+
+## 6. Air & Pollen sniff lab
+
+The sniff lab shows:
+- **US EPA AQI**, **PM2.5**, **Ozone (O₃)**, and **PM10**
+- Four jars: Grass / Turf Pollen, Tree Pollen, Ragweed and Weeds, and Mold and Damp Spores
+- Care cards: **Wipe paws after walk**, **Dry between toes**, and **Allergy risk for this dog**
+
+Pollen and mold use a 0–10 scale: Low, Moderate, or High. Outside Europe, pollen and mold are often **estimates** from season and weather, and the app labels them **Est.** If AQI is missing, the gauge says unavailable.
+
+Use **?** for a short definition, or **Allergen Guide** for the 8-card reference. Filter with **All Definitions (8)**, **Pollens & Mold (4)**, or **Air Quality & Particulates (4)**.
+
+---
+
+## 7. Radar & ATIS
+
+**Radar & ATIS** combines the rain map with the airport weather desk.
+
+Radar:
+- **Play Radar** animates RainViewer frames.
+- Drag to pan. Zoom runs from 3 to 7.
+- The city pin is labeled with the selected city.
+- Rain intensity is labeled Light, Mod, Heavy, and Severe.
+
+Storm desk:
+- **Rain arrives** uses the hourly forecast. **None in 24h** means no hour reaches a 50% rain chance.
+- **Quick walk** says whether a short outing still fits.
+
+Airport panel, **Local Airport ATIS & Flight Weather**:
+- ATIS is the repeating airport weather broadcast. METAR is the coded observation.
+- The decoded row shows Wind, Visibility, Sky / Ceiling, and Altimeter in plain language.
+- **Play VHF Readout** speaks the report in the browser.
+- **LiveATC Audio** opens LiveATC.net. PawCast cannot embed that stream.
+
+On a full Netlify deploy, ATIS comes from `/.netlify/functions/atis`. If that function is missing, PawCast falls back to a NOAA observation when one is available.
+
+---
+
+## 8. Details, alerts, and offline use
+
+**Details** shows rain chance, wind and gusts, UV index, humidity, dew point, and pressure.
+
+If NOAA posts an active US alert, a banner appears above the walk verdict.
+
+Offline:
+- The service worker caches the app shell, including the logo and Charlie sprites.
+- Recent city readings stay in the browser for 6 hours.
+- If the network fails, PawCast shows the cached reading with a timestamp and **Retry Now**.
+
+---
+
+## 9. Troubleshooting
+
+- **No forecast on first visit:** Finish the location prompt or search for a city.
+- **GPS fails:** Allow location and use HTTPS or localhost.
+- **No sound:** Open **Options** and turn **Weather Audio** on.
+- **Version check:** The header and footer both show `v6.0.0`.

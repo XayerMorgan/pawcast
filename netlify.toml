@@ -1,5 +1,9 @@
 [build]
-  publish = "."
+  command = "python3 scripts/prepare_site.py"
+  publish = "site"
+
+[functions]
+  directory = "netlify/functions"
 
 [[redirects]]
   from = "/"
@@ -10,3 +14,8 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/*.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"

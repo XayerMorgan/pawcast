@@ -1,7 +1,16 @@
 # PawCast — Recursive Self-Improvement Log
 
+## v6.0.0 — Professor Charlie walk desk (2026-12-30)
+
+- Hosted every major view with Professor Charlie sprites and HTML speech, keeping weather numbers out of the art.
+- Made asphalt versus lawn, the 7-second paw-test dial, 15/30/60 Walk Plan, and 24-hour walk-safety timeline the Overview centerpiece.
+- Moved dog traits onto a Pack Profile & Walk Gear Deck so coat, snout, age, and allergy flags change the advice.
+- Restaged Air & Pollen as a sniff lab and combined Radar with ATIS, including a rain countdown from the hourly forecast.
+- Fixed first-run city default, AQI-unavailable verdict grammar, pavement sun-add cap (**+60°F**, not +45°F), logo weight/offline cache, manifest MIME, target sizes, radar pin name, 320px header wrap, type scale, and mobile CLS reservations.
+- Synced README, HELP, and PROJECT_FACTS to the v6 labels. Documented that `pawcast-xm` is not linked to this repo, so a manual deploy of publish directory `site/` and functions directory `netlify/functions` is required. `docs/` stays out of the published site.
+
 ## Project Identity & Assumptions
-- **Project:** PawCast (Rev 5.0) — Local Weather, Live Doppler Radar, Air Quality/Pollen & Canine Walk Field Station
+- **Project:** PawCast (Rev 6.0) — Professor Charlie dog-walk weather desk with radar, air quality, pollen, and ATIS
 - **Type:** Web App / Utility (zero-build vanilla HTML5/CSS3/ES6+ with single-file portable `pawcast.html` bundle)
 - **Target Audience (Assumed):** Everyday dog owners and weather-conscious commuters checking local conditions daily on desktop and mobile before heading out, who value instant scannability, zero-account local privacy, and tactile industrial instrument design.
 - **North Star:** *"This product wins when the user feels instantly certain about whether to grab the leash now or wait, wrapped in an instrument so tactile and alive they enjoy opening it every morning."*
