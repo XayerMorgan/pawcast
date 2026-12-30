@@ -3231,7 +3231,7 @@
       el.verdictKicker.textContent = `RIGHT NOW FOR ${pet.name.toUpperCase()} · ${getLocationDisplayName(appState.location).toUpperCase()}`;
     }
     if (el.verdictHeadline) {
-      el.verdictHeadline.textContent = formatWalkIndicator(pet, safety, allergyResult);
+      el.verdictHeadline.textContent = formatWalkIndicator(pet, safety, allergyResult, cur);
     }
     if (el.verdictPillAir) {
       el.verdictPillAir.textContent = `Air ${fmtTempC(cur.tempC, true)}`;
@@ -5800,20 +5800,27 @@
   }
 
 
-  function formatWalkIndicator(pet, safety, allergyResult) {
+  function formatWalkIndicator(pet, safety, allergyResult, cur) {
     if (!pet || !safety) return 'No data · Walk conditions unavailable';
     const pav = fmtTempF(safety.surfaces.asphaltF, true);
+    const air = fmtTempF(safety.tempF, true);
     const aqi = allergyResult && allergyResult.profile ? allergyResult.profile.usAqi : null;
     const aqiMissing = !(allergyResult && allergyResult.profile && allergyResult.profile.hasLiveAqi);
-    if (safety.pawStatus === 'red' && safety.tempF < 20) return `Alert for ${pet.name} · Pavement ~${pav} (est.)`;
-    if (safety.surfaces.asphaltF >= 125) return `Alert for ${pet.name} · Pavement ~${pav} (est.)`;
-    if (safety.heatStatus === 'red') return `Alert for ${pet.name} · Heat ${fmtTempF(safety.tempF, true)}`;
-    if (safety.pawStatus === 'red') return `Alert for ${pet.name} · Pavement ~${pav} (est.)`;
-    if (aqi !== null && aqi >= 101) return `Caution for ${pet.name} · AQI ${aqi}`;
-    if (safety.surfaces.asphaltF >= 105) return `Caution for ${pet.name} · Pavement ~${pav} (est.)`;
-    if (safety.pawStatus === 'yellow' || safety.heatStatus === 'yellow') return `Caution for ${pet.name} · Pavement ~${pav} (est.)`;
-    const pop = appState.weather && appState.weather.current ? (appState.weather.current.pop || 0) : 0;
-    if (pop >= 50) return `Caution for ${pet.name} · Rain ${pop}%`;
+    const code = cur && typeof cur.weatherCode === 'number' ? cur.weatherCode : 0;
+    const pop = cur && typeof cur.pop === 'number' ? cur.pop : 0;
+    const storm = code >= 95;
+    const raining = pop >= 50 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82);
+
+    if (storm) return `Storm nearby · Keep ${pet.name} inside until it passes`;
+    if (safety.surfaces.asphaltF >= 125) return `Too hot to walk ${pet.name} · Pavement ~${pav} (est.). Use grass or shade.`;
+    if (safety.tempF < 20) return `Too cold to walk ${pet.name} · Air ${air}. Use booties and keep it short.`;
+    if (safety.heatStatus === 'red') return `Too hot for ${pet.name} · Air ${air}. Keep the walk short, shaded, and bring water.`;
+    if (safety.pawStatus === 'red') return `Unsafe ground for ${pet.name} · Pavement ~${pav} (est.). Stay off the pavement.`;
+    if (aqi !== null && aqi >= 101) return `Air is unhealthy for ${pet.name} · AQI ${aqi}. Keep the walk short.`;
+    if (safety.surfaces.asphaltF >= 105) return `Pavement is warm for ${pet.name} · ~${pav} (est.). Walk on grass.`;
+    if (safety.tempF < 32) return `Cold ground for ${pet.name} · Air ${air}. Wipe paws after the walk.`;
+    if (safety.heatStatus === 'yellow') return `Warm for ${pet.name} · Air ${air}. Bring water.`;
+    if (raining) return `Rain for ${pet.name} · ${pop}% chance. Expect wet paws.`;
     if (aqiMissing) return `Good to walk ${pet.name} · Pavement ~${pav} (est.) · Air quality unavailable`;
     return `Good to walk ${pet.name} · Pavement ~${pav} (est.)`;
   }
@@ -5827,14 +5834,34 @@
       return;
     }
     const isImp = appState.units === 'imperial';
-    hourly.slice(0, 8).forEach((h, idx) => {
+    const hours = hourly.slice(0, 8);
+    const temps = hours.map((h) => isImp ? Math.round((h.tempC * 9 / 5) + 32) : Math.round(h.tempC));
+    const minT = Math.min(...temps);
+    const maxT = Math.max(...temps);
+    const span = Math.max(1, maxT - minT);
+    const points = temps.map((temp, idx) => {
+      const x = hours.length === 1 ? 50 : (idx / (hours.length - 1)) * 100;
+      const y = 28 - ((temp - minT) / span) * 22;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    line.setAttribute('class', 'hourly-preview-line');
+    line.setAttribute('viewBox', '0 0 100 32');
+    line.setAttribute('preserveAspectRatio', 'none');
+    line.setAttribute('aria-hidden', 'true');
+    line.innerHTML = `<polyline fill="none" stroke="#E56B25" stroke-width="1.6" points="${points}"></polyline>`;
+    root.appendChild(line);
+
+    hours.forEach((h, idx) => {
       const col = document.createElement('div');
       col.className = 'hourly-preview-col';
       const timeStr = idx === 0 ? 'Now' : h.time.toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
-      const temp = isImp ? Math.round((h.tempC * 9 / 5) + 32) : Math.round(h.tempC);
+      const temp = temps[idx];
       const cond = getWeatherConditionInfo(h.weatherCode, h.isDay);
-      col.innerHTML = `<div class="hp-time">${escapeHtml(timeStr)}</div><div aria-hidden="true">${cond.emoji}</div><div class="hp-temp">${temp}°</div><div class="hp-rain">${h.pop}% rain</div>`;
-      col.setAttribute('aria-label', `${timeStr}, ${cond.label}, ${temp} degrees, ${h.pop}% rain`);
+      const wind = isImp ? Math.round(h.windKmh * 0.621371) : Math.round(h.windKmh);
+      const windUnit = isImp ? 'mph' : 'km/h';
+      col.innerHTML = `<div class="hp-time">${escapeHtml(timeStr)}</div><div aria-hidden="true">${cond.emoji}</div><div class="hp-temp">${temp}°</div><div class="hp-rain">${h.pop}% rain</div><div class="hp-wind">${wind} ${windUnit}</div>`;
+      col.setAttribute('aria-label', `${timeStr}, ${cond.label}, ${temp} degrees, ${h.pop}% rain, wind ${wind} ${windUnit}`);
       root.appendChild(col);
     });
   }
@@ -5960,6 +5987,7 @@
       parseNwsAlerts,
       evaluateWalkDurationOutlook,
       charlieStateFor,
+      formatWalkIndicator,
       pawDialState,
       rainCountdown,
       gearForDog,
