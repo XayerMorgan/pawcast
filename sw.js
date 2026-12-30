@@ -1,5 +1,5 @@
 /* PawCast Service Worker — Network-First Shell with Offline Cache Fallback; Weather APIs Network-Only */
-const CACHE_NAME = 'pawcast-shell-v15';
+const CACHE_NAME = 'pawcast-shell-v16';
 const SHELL_ASSETS = [
   './',
   './weather.html',

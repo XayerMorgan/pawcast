@@ -321,7 +321,7 @@ test('buildWalkBriefText: formats crisp shareable brief with pack verdicts', () 
     'NOW',
     'imperial'
   );
-  assert.ok(txt.includes('PawCast (v6.1.1) — New York'));
+  assert.ok(txt.includes('PawCast (v6.1.2) — New York'));
   assert.ok(txt.includes('Pack Check: Max (Good) · Bella (Coat Advised)'));
   assert.ok(txt.includes('Checking official alerts') || txt.includes('Best Window: Wait') || txt.includes('Best Window: NOW'));
   assert.ok(!txt.includes('Good to walk') || txt.includes('Checking official alerts'));
@@ -468,6 +468,47 @@ test('official alerts override walk wording, including order, expiry, and missin
     features: [{ properties: { status: 'Actual', event: 'Tornado Warning', severity: 'Severe', headline: 'Tornado Warning', onset: '2026-12-30T17:00:00Z', expires: '2026-12-30T17:30:00Z', ends: '2026-12-30T19:00:00Z' } }]
   }, now);
   assert.equal(stillOn.length, 1);
+});
+
+test('alerts that start soon change walk length, wording, and later marks', () => {
+  const pet = { name: 'Max' };
+  const now = Date.parse('2026-12-30T15:38:00Z');
+  const mild = { tempF: 64, pawStatus: 'green', heatStatus: 'green', surfaces: { asphaltF: 76 } };
+  const air = { profile: { hasLiveAqi: true, usAqi: 35 } };
+  const cur = { weatherCode: 0, pop: 0 };
+  const in20 = { event: 'Tornado Warning', severity: 'Extreme', rank: 4, onset: '2026-12-30T15:58:00Z', ends: '2026-12-30T17:00:00Z', expires: '2026-12-30T17:00:00Z' };
+  const feed20 = { state: 'ready', alerts: [in20] };
+  const soon = api.getCombinedWalkStatus(pet, mild, air, cur, feed20, now);
+  assert.equal(soon.level, 'red');
+  assert.equal(soon.blocksGood, true);
+  assert.match(soon.headline, /Tornado Warning starts/);
+  assert.match(soon.headline, /Be inside before then/);
+  assert.doesNotMatch(soon.headline, /Good to walk/);
+  assert.equal(api.walkDurationAlertLevel(15, now, feed20).carefree, false);
+  assert.equal(api.walkDurationAlertLevel(15, now, feed20).level, 'green');
+  assert.equal(api.walkDurationAlertLevel(30, now, feed20).level, 'red');
+  assert.equal(api.walkDurationAlertLevel(60, now, feed20).level, 'red');
+
+  const in50 = { ...in20, onset: '2026-12-30T16:28:00Z' };
+  const feed50 = { state: 'ready', alerts: [in50] };
+  const laterSoon = api.getCombinedWalkStatus(pet, mild, air, cur, feed50, now);
+  assert.doesNotMatch(laterSoon.headline, /Good to walk/);
+  assert.equal(api.walkDurationAlertLevel(15, now, feed50).level, 'green');
+  assert.equal(api.walkDurationAlertLevel(30, now, feed50).carefree, false);
+  assert.equal(api.walkDurationAlertLevel(60, now, feed50).level, 'red');
+
+  const inTwoHours = { ...in20, onset: '2026-12-30T17:38:00Z', ends: '2026-12-30T19:00:00Z', expires: '2026-12-30T19:00:00Z' };
+  const twoHour = api.getCombinedWalkStatus(pet, mild, air, cur, { state: 'ready', alerts: [inTwoHours] }, now);
+  assert.equal(twoHour.level, 'green');
+  assert.match(twoHour.headline, /Good to walk Max/);
+  assert.match(twoHour.headline, /Not in effect yet/);
+  assert.equal(api.walkDurationAlertLevel(60, now, { state: 'ready', alerts: [inTwoHours] }).carefree, true);
+
+  const hot = { tempF: 97, pawStatus: 'red', heatStatus: 'red', surfaces: { asphaltF: 156 } };
+  const hotSoon = api.getCombinedWalkStatus(pet, hot, air, cur, feed20, now);
+  assert.equal(hotSoon.level, 'red');
+  assert.match(hotSoon.headline, /Too hot to walk Max/);
+  assert.match(hotSoon.headline, /Tornado Warning/);
 });
 
 test('storm and unhealthy air set a warning level, not a green walk state', () => {

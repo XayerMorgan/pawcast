@@ -2,7 +2,7 @@
 
 ![PawCast Logo](logo-96.webp)
 
-**PawCast** (`v6.1.1`) is a zero-build weather and dog-walk app. It leads with the forecast, then one walk indicator, then asphalt versus lawn, a 15/30/60-minute Walk Plan, and pack-specific gear advice. The Open-Meteo, NOAA, CAMS, RainViewer, and Netlify ATIS data engine is unchanged.
+**PawCast** (`v6.1.2`) is a zero-build weather and dog-walk app. It leads with the forecast, then one walk indicator, then asphalt versus lawn, a 15/30/60-minute Walk Plan, and pack-specific gear advice. The Open-Meteo, NOAA, CAMS, RainViewer, and Netlify ATIS data engine is unchanged.
 
 Live site: [https://pawcast-xm.netlify.app/](https://pawcast-xm.netlify.app/). That Netlify site is **not** linked to this GitHub repository, so merging a pull request does **not** publish. A manual deploy is required. See [Deployment](#deployment).
 
@@ -11,7 +11,7 @@ Live site: [https://pawcast-xm.netlify.app/](https://pawcast-xm.netlify.app/). T
 ## What v6.1 shows
 
 - **Weather first.** Current conditions, the next few hours, and the 7-day forecast appear before the walk indicator.
-- **One walk indicator.** Example: `Good to walk Max · Pavement ~53°F (est.)`. An active official alert overrides that message. A Tornado Warning says `Tornado Warning · Keep Max inside`. If the alerts request fails, the indicator says weather alerts are unavailable and does not call the walk safe.
+- **One walk indicator.** Example: `Good to walk Max · Pavement ~53°F (est.)`. An active official alert overrides that message. An alert that starts within 60 minutes also drops the good-to-walk wording and marks any walk that would still be going when it starts. A Tornado Warning says `Tornado Warning · Keep Max inside`. If the alerts request fails, the indicator says weather alerts are unavailable and does not call the walk safe.
 - **First-run location prompt.** A new browser is asked to use location or search for a city. PawCast does not silently open on New York.
 - **Walk details.** Asphalt versus lawn estimates, the 7-second hand test, and a **15 / 30 / 60 min** Walk Plan sit below the forecast.
 - **Pack.** Each dog’s size, coat, snout, age, and allergy traits change gear advice.
