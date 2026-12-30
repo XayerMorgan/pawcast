@@ -1,13 +1,16 @@
 # PawCast — Local Weather, Live Radar, Air Quality & Dog Walk Field Station
 
-![PawCast Logo](pawcast_logo.png)
+![PawCast Logo](logo-96.webp)
 
-**PawCast** (`v5.4.0`) is a zero-build, client-side meteorological field station, live Doppler precipitation radar, EPA air quality & aeroallergen monitor, official NOAA NWS severe weather alert ticker, local aviation D-ATIS/METAR receiver, and canine walk/pavement safety guide. Styled after classic industrial instruments from Dieter Rams (Braun), Teenage Engineering, and NOAA field hardware, it pairs everyday local weather forecasting with physics-informed outdoor and dog-walking safety guidance.
+**PawCast** (`v6.0.0`) is a zero-build, client-side meteorological field station hosted by Professor Charlie. It combines live Doppler radar, EPA air quality and aeroallergen estimates, NOAA NWS alerts, local aviation D-ATIS/METAR, and a canine walk/pavement safety desk. The v6 redesign keeps the Open-Meteo, NOAA, CAMS, RainViewer, and Netlify ATIS data engine, and puts asphalt-versus-lawn surface temperature, the 7-second paw test, walk plan, and pack traits on the main stage.
 
 ---
 
 ## Key Capabilities
 
+- **Professor Charlie host** — A white fluffy dog professor appears on Overview, Pack, Air & Pollen, and Radar & ATIS, with happy, caution, heat, rain, and sniff states. Labels and numbers stay in HTML.
+- **Walk & Pavement Atlas** — Asphalt versus lawn surface estimates, a 7-second paw-test dial, 15/30/60-minute Walk Plan, and a 24-hour walk-safety timeline with words on every hour.
+- **Pack Profile & Walk Gear Deck** — Dog cards show size, coat, snout, age, and allergy traits, and those traits change gear advice such as booties, shade, or a paw-wipe kit.
 - **Current Weather Hero & Atmospheric Summary** — Live temperature, daily high/low, sky condition, geographic coordinates, dynamic day/night illustrated backdrops, feels-like temperature, humidity & dew point, wind & gusts, sunrise/sunset times, and a one-click real-time allergy/AQI status bar.
 - **Thermodynamic Pavement & Dog Walk Check** — Estimates sun-baked asphalt and lawn surface temperatures from ambient air temperature, UV solar irradiance, day/night state, and wind cooling, flagging freeze/road-salt hazards (`< 32°F`), warm blacktop (`≥ 105°F`), and paw-burn danger (`≥ 125°F`).
 - **Instant Walk Verdict, Multi-Dog Pack Check & 1-Click Copy Brief** — One-glance walkability banner with live air/pavement readouts, 1-click **Best Window** jump, a side-by-side **Pack Check** strip showing every saved dog's status (`Good`, `Coat Advised`, `Frosty`, `Warm`, `Pollen Watch`, `Alert`) with 1-click profile switching, and a **📋 Copy Brief** button to share a structured walk/weather brief via clipboard.
@@ -92,7 +95,9 @@ pawcast/
 ├── build_single_html.py     # Idempotent single-file bundler & asset optimizer
 ├── tests/
 │   └── core.test.js         # Zero-dependency Node.js unit & bundle integrity test suite
-├── pawcast_logo.png         # Application icon and brand emblem
+├── pawcast_logo.png         # Source emblem used to build PWA icons
+├── logo-96.webp             # 96×96 header mark (precached for offline)
+├── assets/charlie/          # Transparent Professor Charlie WebP sprites
 ├── field_station_day.webp   # Hero weather card daytime backdrop (with .jpg fallback)
 ├── field_station_night.webp # Hero weather card nighttime backdrop (with .jpg fallback)
 ├── HELP.md                  # End-user help guide, controls walkthrough & FAQ
@@ -101,6 +106,20 @@ pawcast/
 ```
 
 ---
+
+## Professor Charlie sprite drop-in
+
+The live sprites are transparent WebP files. To replace them with Freepik LoRA art (`@professorcharlie`), keep these filenames and approximate sizes:
+
+| File | State | Size |
+| :--- | :--- | :--- |
+| `assets/charlie/charlie-happy.webp` | Golden walk / all clear | ~280×420, under 40 KB |
+| `assets/charlie/charlie-caution.webp` | Warm pavement or mixed caution | ~280×420, under 40 KB |
+| `assets/charlie/charlie-heat.webp` | Asphalt at or above 105°F, or heat alert | ~280×420, under 40 KB |
+| `assets/charlie/charlie-rain.webp` | Rain likely, radar, or ATIS desk | ~280×420, under 40 KB |
+| `assets/charlie/charlie-sniff.webp` | Elevated pollen or mold | ~280×420, under 40 KB |
+
+Keep the background transparent. Do not bake labels, temperatures, or button text into the art. After replacing files, run `python build_single_html.py` so `pawcast.html` picks up the new sprites.
 
 ## Privacy & Disclaimer
 

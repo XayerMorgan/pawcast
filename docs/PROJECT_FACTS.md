@@ -9,12 +9,12 @@ This document records the architecture, data sources, mathematical heuristics, s
 | Property | Value |
 | :--- | :--- |
 | **Project Name** | PawCast |
-| **Engine Revision** | Rev 5.0 |
+| **Engine Revision** | Rev 6.0 |
 | **Repository** | `https://github.com/XayerMorgan/pawcast` |
 | **Application Type** | Client-side static Single-Page Web Application (zero build dependencies) |
 | **Core Stack** | Semantic HTML5 (`index.html`), Custom CSS3 (`styles.css`), Vanilla ES6+ JS (`app.js`) |
 | **External Runtime Libraries** | Leaflet `1.9.4` (loaded via Unpkg CDN with SRI integrity hashes) |
-| **Default Coordinates** | New York, NY (`40.7128°N, 74.0060°W`) |
+| **Default Coordinates** | None on first run — location prompt or search required |
 | **Default Dog Roster** | `Max` (Medium, Double Coat, Standard Snout, Normal Allergy, Adult) & `Bella` (Small, Short Coat, Brachycephalic, Allergy-Sensitive, Adult) |
 
 ---
@@ -63,7 +63,7 @@ All endpoints are queried directly from the client over HTTPS without API keys:
   - `UV 3–5`: `0.55`
   - `UV 6–8`: `0.85`
   - `UV 9+`: `1.00`
-- **Estimated Asphalt Temp (`°F`):** `round(tempF + max(0, 45 * solarHeatMultiplier - 0.2 * windMph))` (floored at ambient `tempF`).
+- **Estimated Asphalt Temp (`°F`):** `round(tempF + max(0, 60 * solarHeatMultiplier - 0.2 * windMph))` (floored at ambient `tempF`). Peak sun-add of +60°F matches the cited AAHA 40–60°F asphalt-over-air range.
 - **Estimated Lawn/Grass Temp (`°F`):** `max(35, round(tempF - (isDay ? 2 : 4)))`.
 - **Paw Safety Tiers:**
   - `Red (Hot Asphalt)`: `asphaltF >= 125°F`

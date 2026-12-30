@@ -4,52 +4,58 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PawCast — Weather, Radar, Air Quality &amp; Dog Walk Forecast</title>
-  <meta name="description" content="Local weather forecast, rolling 7-day outlook, live Doppler radar, EPA air quality &amp; pollen tracker, and dog walk pavement safety guide." />
+  <meta name="description" content="Local weather forecast, rolling 7-day outlook, live Doppler radar, EPA air quality &amp; pollen tracker, and dog walk pavement safety guide hosted by Professor Charlie." />
   <meta name="theme-color" content="#111315" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="apple-touch-icon" href="icon-180.png" />
-  <link rel="preload" as="image" href="field_station_day.webp" type="image/webp" fetchpriority="high" />
+  <link rel="preload" as="image" href="logo-96.webp" type="image/webp" />
+  <link rel="preload" as="image" href="assets/charlie/charlie-happy.webp" type="image/webp" />
 
-  <!-- Editorial & Technical Typography: Fraunces (Serif), Plus Jakarta Sans (Humanist), JetBrains Mono (Telemetry) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..600&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Leaflet CSS for Live Weather Radar -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="theme-default">
 
-  <!-- Keyboard Skip Link (WCAG 2.4.1) -->
   <a href="#main-content" class="skip-link">Skip to weather forecast</a>
-
-  <!-- Subtle Tactile Paper / Anodized Grain Overlay -->
   <div class="grain-overlay" aria-hidden="true"></div>
 
-  <!-- Main Application Container -->
+  <!-- First-run location gate: never silently pick a city -->
+  <div id="first-run-gate" class="first-run-gate hidden" role="dialog" aria-modal="true" aria-labelledby="first-run-title" aria-hidden="true">
+    <div class="first-run-card">
+      <img src="assets/charlie/charlie-happy.webp" alt="" width="140" height="210" class="first-run-charlie" />
+      <p class="panel-code">PROFESSOR CHARLIE'S WALK DESK</p>
+      <h2 id="first-run-title">Where should we check the walk?</h2>
+      <p class="first-run-copy">PawCast needs a city or your location before it can estimate pavement heat, pollen, and rain. Nothing is chosen for you.</p>
+      <div class="first-run-actions">
+        <button type="button" id="first-run-gps-btn" class="hw-btn primary">Use my location</button>
+        <button type="button" id="first-run-search-btn" class="hw-btn secondary">Search for a city</button>
+      </div>
+    </div>
+  </div>
+
   <div class="station-chassis">
 
-    <!-- TOP HEADER: Brand, Search Combobox, Units, Refresh, Dogs, Options -->
     <header class="telemetry-header">
       <div class="station-brand-wrap">
-        <img src="pawcast_logo.png" alt="" class="station-logo-mark" width="40" height="40" aria-hidden="true" />
+        <img src="logo-96.webp" alt="" class="station-logo-mark" width="40" height="40" aria-hidden="true" />
         <div class="station-id-block">
           <div class="station-mark">
             <span class="led-indicator active" id="station-led" aria-hidden="true"></span>
-            <span class="station-code">LOCAL WEATHER &amp; WALK GUIDE</span>
+            <span class="station-code">CHARLIE'S WALK &amp; WEATHER DESK</span>
           </div>
           <div class="station-title-row">
             <h1 class="station-title">PawCast</h1>
-            <span id="app-version-badge" class="version-chip" title="PawCast build version for QC verification">v5.4.0</span>
+            <span id="app-version-badge" class="version-chip" title="PawCast build version for QC verification">v6.0.0</span>
             <span id="last-updated-tag" class="updated-chip" title="Last weather update time">Syncing…</span>
           </div>
         </div>
       </div>
 
-      <!-- Location Search Combobox & GPS -->
       <div class="station-search-module">
         <div class="search-input-housing">
           <label for="location-input" class="sr-only">Search city or postal code</label>
@@ -69,7 +75,7 @@
             autocomplete="off"
           />
           <button id="clear-search-btn" class="hw-icon-btn clear-btn hidden" type="button" aria-label="Clear search text" title="Clear search">
-            &times;
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
           <button id="geo-btn" class="hw-icon-btn" type="button" aria-label="Use my current GPS location" title="Use my current GPS location">
             <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
@@ -80,15 +86,12 @@
         <div id="search-results" class="search-results-dropdown hidden" role="listbox" aria-label="City search suggestions"></div>
       </div>
 
-      <!-- Core Header Controls -->
       <div class="hardware-switches">
-        <!-- Accessible Unit Toggle Switch -->
         <div class="hw-rocker" id="unit-toggle" role="radiogroup" aria-label="Temperature and wind speed units">
           <button id="unit-f" type="button" class="rocker-btn active" role="radio" aria-checked="true" data-unit="imperial">°F / mph</button>
           <button id="unit-c" type="button" class="rocker-btn" role="radio" aria-checked="false" data-unit="metric">°C / km/h</button>
         </div>
 
-        <!-- Quick Refresh Button in Header -->
         <button id="header-refresh-btn" type="button" class="hw-icon-btn header-sync-btn" aria-label="Refresh weather data now" title="Refresh weather &amp; radar now">
           <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.2" fill="none" aria-hidden="true">
             <polyline points="23 4 23 10 17 10"></polyline>
@@ -97,15 +100,13 @@
           </svg>
         </button>
 
-        <!-- Dogs Profile Button -->
         <button id="pet-profile-btn" type="button" class="hw-pill-switch subject-switch" title="Manage your dogs and customize walk safety settings">
-          <span class="paw-glyph" aria-hidden="true">🐾</span>
+          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="8" r="2"/><circle cx="16" cy="8" r="2"/><circle cx="6" cy="14" r="2"/><circle cx="18" cy="14" r="2"/><path d="M12 18c-2.5 0-4-1.5-4-3.2 0-1.2 1.2-2.3 4-2.3s4 1.1 4 2.3C16 16.5 14.5 18 12 18z"/></svg>
           <span id="profile-btn-label">Dog: Max</span>
         </button>
 
-        <!-- Settings & Data Options Toggle -->
         <button id="settings-toggle-btn" type="button" class="hw-pill-switch settings-switch" aria-expanded="false" aria-controls="station-settings-drawer" title="Open data source, auto-refresh, and audio settings">
-          <span aria-hidden="true">⚙️</span>
+          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
           <span>Options</span>
         </button>
       </div>
@@ -157,7 +158,7 @@
         <div class="setting-item">
           <span class="mono-label">Portable Copy:</span>
           <button id="save-portable-html-btn" type="button" class="hw-pill-switch portable-save-switch" title="Download a self-contained HTML file with your saved dogs and cities baked in">
-            <span aria-hidden="true">💾</span>
+            <span aria-hidden="true"></span>
             <span>Save Local HTML</span>
           </button>
         </div>
@@ -181,47 +182,46 @@
       </div>
     </section>
 
-    <!-- QUICK SWITCHER BAR: SAVED CITIES & DOG PROFILES -->
+
     <nav class="sub-telemetry-bar" aria-label="Saved cities and dog profiles">
       <div class="waypoints-group">
         <span class="mono-label">Cities:</span>
         <div id="favorite-chips" class="chips-container"></div>
         <button id="add-favorite-btn" type="button" class="waypoint-add-btn" title="Save current city to quick list">+ Save</button>
-        <button id="manage-locations-btn" type="button" class="waypoint-manage-btn" aria-label="Manage saved cities" title="Create, edit, or delete saved locations">⚙</button>
+        <button id="manage-locations-btn" type="button" class="waypoint-manage-btn" aria-label="Manage saved cities" title="Create, edit, or delete saved locations">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
       </div>
 
       <div class="waypoints-group pack-switcher-group">
         <span class="mono-label">Dogs:</span>
         <div id="dog-roster-chips" class="chips-container"></div>
         <button id="add-dog-quick-btn" type="button" class="waypoint-add-btn" title="Add another dog profile">+ Dog</button>
-        <button id="manage-dogs-btn" type="button" class="waypoint-manage-btn" aria-label="Manage dog profiles" title="Edit or delete saved dog profiles">⚙</button>
+        <button id="manage-dogs-btn" type="button" class="waypoint-manage-btn" aria-label="Manage dog profiles" title="Edit or delete saved dog profiles">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
       </div>
     </nav>
 
-    <!-- STICKY SECTION JUMP NAV (Fast wayfinding on desktop & mobile) -->
     <nav class="station-quick-nav" aria-label="Forecast sections">
       <a href="#section-overview" class="quick-nav-link active" data-section="section-overview">Overview</a>
       <a href="#section-forecast" class="quick-nav-link" data-section="section-forecast">7-Day</a>
       <a href="#section-hourly" class="quick-nav-link" data-section="section-hourly">24-Hour</a>
-      <a href="#section-radar" class="quick-nav-link" data-section="section-radar">Radar</a>
+      <a href="#section-pack" class="quick-nav-link" data-section="section-pack">Pack</a>
       <a href="#allergy-monitor-panel" class="quick-nav-link" data-section="allergy-monitor-panel">Air &amp; Pollen</a>
+      <a href="#section-radar" class="quick-nav-link" data-section="section-radar">Radar &amp; ATIS</a>
       <a href="#section-details" class="quick-nav-link" data-section="section-details">Details</a>
-      <a href="#section-atis" class="quick-nav-link" data-section="section-atis">ATIS</a>
     </nav>
 
-    <!-- MAIN CONTENT -->
     <main id="main-content" class="instrument-deck" tabindex="-1">
 
-      <!-- Status Banner for Loading & Network Errors -->
       <div id="weather-status-banner" class="weather-status-banner hidden span-full" role="status" aria-live="polite">
         <span id="weather-status-text">Updating local weather forecast...</span>
         <button id="weather-retry-btn" type="button" class="hw-btn secondary sm-btn hidden">Retry Now</button>
       </div>
 
-      <!-- ROW 1: INSTANT WALK VERDICT + CURRENT WEATHER HERO + 7-DAY FORECAST -->
       <section id="section-overview" class="panel hero-station-panel span-full">
 
-        <!-- OFFICIAL NOAA NWS ACTIVE WEATHER ALERTS TICKER (auto-hidden when none active) -->
         <div id="nws-alerts-banner" class="nws-alerts-banner hidden" role="alert" aria-live="polite">
           <button type="button" id="nws-alerts-toggle" class="nws-alerts-summary" aria-expanded="false" aria-controls="nws-alerts-details">
             <span id="nws-alert-badge" class="nws-alert-badge">ALERT</span>
@@ -231,7 +231,14 @@
           <div id="nws-alerts-details" class="nws-alerts-details hidden"></div>
         </div>
 
-        <!-- INSTANT 1-GLANCE WALK VERDICT STRIP (Good Info First!) -->
+        <div class="charlie-host-bar" id="charlie-host-bar">
+          <img id="charlie-overview-sprite" class="charlie-sprite" src="assets/charlie/charlie-happy.webp" alt="" width="112" height="168" />
+          <div class="charlie-speech">
+            <p class="panel-code">PROFESSOR CHARLIE</p>
+            <p id="charlie-overview-speech" class="charlie-speech-text">Checking the pavement and the lawn for your dog…</p>
+          </div>
+        </div>
+
         <div id="quick-verdict-strip" class="quick-verdict-strip status-unknown" role="region" aria-label="Instant dog walk verdict">
           <div class="verdict-lead">
             <span id="verdict-led" class="verdict-led" aria-hidden="true"></span>
@@ -244,191 +251,199 @@
             <span id="verdict-pill-air" class="verdict-metric-pill">Air —</span>
             <span id="verdict-pill-pavement" class="verdict-metric-pill">Pavement —</span>
             <button type="button" id="verdict-pill-window" class="verdict-metric-pill verdict-window-btn" title="Jump to best walk hours">Best Window: —</button>
-            <button type="button" id="copy-walk-brief-btn" class="verdict-metric-pill verdict-share-btn" title="Copy a concise walk &amp; weather brief to share with family or a dog walker">📋 Copy Brief</button>
+            <button type="button" id="copy-walk-brief-btn" class="verdict-metric-pill verdict-share-btn" title="Copy a concise walk and weather brief">Copy Brief</button>
           </div>
           <div id="verdict-pack-strip" class="verdict-pack-strip hidden" role="group" aria-label="Pack walk status comparison"></div>
         </div>
 
-        <div class="hero-station-grid">
-
-          <!-- Left Column: Current Temperature & Sky Visual -->
-          <div class="station-visual-card" id="station-visual-card">
-            <div class="visual-backdrop" id="visual-backdrop"></div>
-            <div class="visual-scrim"></div>
-
-            <div class="visual-content">
-              <div class="sector-header">
-                <div class="sector-title-wrap">
-                  <span class="mono-tag coord-badge" id="coord-display">40.71°N, 74.01°W</span>
-                  <h2 id="city-name" class="editorial-city">Loading Weather...</h2>
-                  <span id="city-region" class="editorial-region"></span>
-                  <span id="current-date" class="editorial-date">Today</span>
-                </div>
-                <div class="sky-badge-wrap">
-                  <span id="weather-main-emoji" class="sky-glyph" aria-hidden="true">☀️</span>
-                  <span id="weather-condition-text" class="sky-condition-label">Checking Sky...</span>
-                </div>
-              </div>
-
-              <div class="primary-temp-readout">
-                <div class="temp-primary-cluster">
-                  <span id="current-temp" class="editorial-big-temp">--°</span>
-                  <span id="hero-feels-inline" class="hero-feels-chip">Feels --°</span>
-                </div>
-                <div class="temp-extremes-stack">
-                  <span id="temp-high" class="extreme-val high">High --°</span>
-                  <span id="temp-low" class="extreme-val low">Low --°</span>
-                  <span class="acoustic-hint" id="acoustic-status-text">Live Station</span>
-                </div>
-              </div>
-
-              <!-- Real-Time Allergy & Air Quality Button inside the Hero Weather Box -->
-              <button type="button" class="hero-realtime-allergy-bar" id="hero-realtime-allergy-bar" title="Jump to full Pollen, Allergy &amp; Air Quality breakdown">
-                <span class="hero-allergy-left">
-                  <span id="hero-allergy-pill" class="hero-allergy-pill">🌿 Allergy: —</span>
-                  <span id="hero-dominant-pollen" class="hero-allergy-meta">Top: —</span>
-                </span>
-                <span class="hero-allergy-right">
-                  <span id="hero-aqi-pill" class="hero-aqi-chip">AQI —</span>
-                  <span class="hero-jump-arrow" aria-hidden="true">→</span>
-                </span>
-              </button>
+        <!-- Pavement atlas centerpiece -->
+        <div class="pavement-atlas" id="pavement-atlas">
+          <div class="instrument-gauge status-unknown paw-dial-card" id="box-paw-safety">
+            <div class="gauge-top-bar">
+              <span class="gauge-index">7-SECOND PAW TEST</span>
+              <span class="status-pill status-unknown" id="paw-status-pill">LOADING</span>
             </div>
+            <div class="paw-dial-wrap">
+              <svg class="paw-dial" viewBox="0 0 200 120" role="img" aria-labelledby="paw-dial-title paw-dial-desc">
+                <title id="paw-dial-title">7-second paw test dial</title>
+                <desc id="paw-dial-desc">Estimated pavement comfort from freeze risk through burn risk.</desc>
+                <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#1E2226" stroke-width="16" />
+                <path d="M20 100 A80 80 0 0 1 78 28" fill="none" stroke="#22C55E" stroke-width="16" />
+                <path d="M78 28 A80 80 0 0 1 128 28" fill="none" stroke="#EAB308" stroke-width="16" />
+                <path d="M128 28 A80 80 0 0 1 180 100" fill="none" stroke="#EF4444" stroke-width="16" />
+                <g id="paw-dial-needle" transform="rotate(-70 100 100)">
+                  <line x1="100" y1="100" x2="100" y2="36" stroke="#F2EFE9" stroke-width="3" />
+                  <circle cx="100" cy="100" r="6" fill="#E56B25" />
+                </g>
+              </svg>
+              <p id="paw-dial-label" class="paw-dial-label">Waiting for surface estimate</p>
+              <p class="paw-dial-hint">Touch pavement for 7 seconds. If it is too hot for your hand, it is too hot for paws.</p>
+            </div>
+
+            <div class="adjunct-title-row">
+              <h3 id="paw-status-title" class="gauge-verdict">Checking Surface Conditions…</h3>
+              <span id="subject-coat-val" class="mono-tag">Max</span>
+            </div>
+
+            <div class="thermal-scale-wrap">
+              <div class="thermal-scale-labels">
+                <span id="scale-lbl-freeze">32°F Freeze</span>
+                <span id="scale-lbl-ideal">85°F Mild</span>
+                <span id="scale-lbl-warm">105°F Caution</span>
+                <span id="scale-lbl-hot">125°F+ Burn Risk</span>
+              </div>
+              <div class="thermal-track" role="img" id="paw-thermal-track" aria-label="Estimated pavement temperature gauge">
+                <div class="thermal-zones"></div>
+                <div class="thermal-needle" id="paw-thermal-needle" style="left: 42%;">
+                  <span class="needle-head"></span>
+                </div>
+              </div>
+            </div>
+
+            <p id="paw-safety-desc" class="gauge-advisory">Waiting for live weather data. Always verify sun-baked pavement with the 7-second bare-hand test before walking.</p>
+            <div id="walk-checklist-row" class="walk-checklist-row" aria-label="Recommended walk gear and actions"></div>
+            <button type="button" id="pack-advisory-banner" class="pack-advisory-banner hidden"></button>
+            <details class="pavement-method-note">
+              <summary>How we estimate pavement and veterinary sources</summary>
+              <div class="pavement-method-body">
+                Pavement estimates are <strong>guidance, not direct surface measurements</strong>. Direct sunlight can heat dark asphalt 40–60°F (22–33°C) above air temperature (<a href="https://www.aaha.org/resources/how-to-protect-dog-paws-from-hot-pavement/" target="_blank" rel="noopener noreferrer">AAHA</a>); <a href="https://archive.news.wsu.edu/press-release/2017/07/06/protect-pets-feet-from-heat/" target="_blank" rel="noopener noreferrer">WSU CVM</a> (citing Berens, <em>JAMA</em> 1970) reports asphalt reaching 125°F (52°C) at 77°F air and 135°F (57°C) at 86°F air in calm sun, where burns can occur in 60 seconds. Use the <strong>7-second bare-hand test</strong> (<a href="https://www.royalkennelclub.com/health-and-dog-care/health-dog-care/health/health-and-care/a-z-of-health-and-care-issues/hot-pavements/" target="_blank" rel="noopener noreferrer">Royal Kennel Club</a>) and take extra caution with flat-faced, senior, or thick-coated dogs (<a href="https://www.avma.org/resources-tools/pet-owners/petcare/walking-your-pet" target="_blank" rel="noopener noreferrer">AVMA</a>).
+              </div>
+            </details>
           </div>
 
-          <!-- Right Column: Dog Walk & Pavement Check FIRST (Core Value) + Today's Weather Summary -->
-          <div class="telemetry-gauges-col">
-
-            <!-- Card 1: Dog Walk & Pavement Check (Good Info First!) -->
-            <div class="instrument-gauge status-unknown" id="box-paw-safety">
-              <div class="gauge-top-bar">
-                <span class="gauge-index">DOG WALK &amp; PAVEMENT CHECK</span>
-                <span class="status-pill status-unknown" id="paw-status-pill">LOADING</span>
+          <div class="atlas-stage" aria-label="Asphalt versus lawn surface comparison">
+            <div class="atlas-scene">
+              <div class="atlas-sky" aria-hidden="true"></div>
+              <div class="atlas-houses" aria-hidden="true">
+                <span></span><span></span><span></span>
               </div>
-
-              <div class="adjunct-title-row">
-                <h3 id="paw-status-title" class="gauge-verdict">Checking Surface Conditions…</h3>
-                <span id="subject-coat-val" class="mono-tag">🐾 Max</span>
-              </div>
-
-              <!-- Pavement Temperature Scale (Dynamically updates °F / °C) -->
-              <div class="thermal-scale-wrap">
-                <div class="thermal-scale-labels">
-                  <span id="scale-lbl-freeze">32°F Freeze</span>
-                  <span id="scale-lbl-ideal">85°F Mild</span>
-                  <span id="scale-lbl-warm">105°F Caution</span>
-                  <span id="scale-lbl-hot">125°F+ Burn Risk</span>
+              <div class="atlas-ground">
+                <div class="atlas-asphalt">
+                  <span class="atlas-surface-kicker">Asphalt / Pavement (Est.)</span>
+                  <strong id="asphalt-temp-val" class="atlas-surface-temp">—</strong>
+                  <span id="atlas-asphalt-status" class="atlas-surface-status">Waiting</span>
                 </div>
-                <div class="thermal-track" role="img" id="paw-thermal-track" aria-label="Estimated pavement temperature gauge">
-                  <div class="thermal-zones"></div>
-                  <div class="thermal-needle" id="paw-thermal-needle" style="left: 42%;">
-                    <span class="needle-head"></span>
+                <div class="atlas-lawn">
+                  <span class="atlas-surface-kicker">Lawn / Grass (Est.)</span>
+                  <strong id="grass-temp-val" class="atlas-surface-temp">—</strong>
+                  <span id="atlas-lawn-status" class="atlas-surface-status">Waiting</span>
+                </div>
+              </div>
+              <img id="charlie-atlas-sprite" class="charlie-sprite atlas-charlie" src="assets/charlie/charlie-caution.webp" alt="" width="132" height="198" />
+            </div>
+            <p id="atlas-compare-copy" class="atlas-compare-copy">Comparing sun-exposed asphalt with shaded lawn once live weather arrives.</p>
+          </div>
+
+          <aside class="atlas-now-card" aria-label="Right now conditions">
+            <p class="panel-code">RIGHT NOW</p>
+            <div class="station-visual-card" id="station-visual-card">
+              <div class="visual-backdrop" id="visual-backdrop"></div>
+              <div class="visual-scrim"></div>
+              <div class="visual-content">
+                <div class="sector-header">
+                  <div class="sector-title-wrap">
+                    <span class="mono-tag coord-badge" id="coord-display">—</span>
+                    <h2 id="city-name" class="editorial-city">Choose a location</h2>
+                    <span id="city-region" class="editorial-region"></span>
+                    <span id="current-date" class="editorial-date">Today</span>
+                  </div>
+                  <div class="sky-badge-wrap">
+                    <span id="weather-main-emoji" class="sky-glyph" aria-hidden="true">·</span>
+                    <span id="weather-condition-text" class="sky-condition-label">Checking Sky...</span>
                   </div>
                 </div>
-              </div>
-
-              <div class="surface-telemetry-row">
-                <div class="surf-readout-box">
-                  <span class="surf-label">Asphalt / Pavement (Est.)</span>
-                  <strong id="asphalt-temp-val" class="surf-mono-val">—</strong>
-                </div>
-                <div class="surf-divider"></div>
-                <div class="surf-readout-box">
-                  <span class="surf-label">Lawn / Grass (Est.)</span>
-                  <strong id="grass-temp-val" class="surf-mono-val">—</strong>
-                </div>
-              </div>
-
-              <p id="paw-safety-desc" class="gauge-advisory">Waiting for live weather data. Always verify sun-baked pavement with the 7-second bare-hand test before walking.</p>
-
-              <!-- Tailored Walk Readiness Checklist -->
-              <div id="walk-checklist-row" class="walk-checklist-row" aria-label="Recommended walk gear and actions"></div>
-
-              <!-- Interactive Walk Duration What-If Planner (Pass 11 Vertical Leap) -->
-              <div id="walk-duration-box" class="walk-duration-box" aria-label="Walk duration safety outlook">
-                <div class="walk-dur-head">
-                  <span class="walk-dur-label">WALK PLAN:</span>
-                  <div class="walk-dur-rocker" role="radiogroup" aria-label="Planned walk duration">
-                    <button type="button" class="walk-dur-btn" role="radio" aria-checked="false" data-mins="15">15m</button>
-                    <button type="button" class="walk-dur-btn active" role="radio" aria-checked="true" data-mins="30">30m</button>
-                    <button type="button" class="walk-dur-btn" role="radio" aria-checked="false" data-mins="60">60m</button>
+                <div class="primary-temp-readout">
+                  <div class="temp-primary-cluster">
+                    <span id="current-temp" class="editorial-big-temp">--°</span>
+                    <span id="hero-feels-inline" class="hero-feels-chip">Feels --°</span>
+                  </div>
+                  <div class="temp-extremes-stack">
+                    <span id="temp-high" class="extreme-val high">High --°</span>
+                    <span id="temp-low" class="extreme-val low">Low --°</span>
+                    <span class="acoustic-hint" id="acoustic-status-text">Live Station</span>
                   </div>
                 </div>
-                <p id="walk-duration-verdict" class="walk-dur-verdict" aria-live="polite">Checking mid-walk forecast…</p>
+                <button type="button" class="hero-realtime-allergy-bar" id="hero-realtime-allergy-bar" title="Jump to full Pollen, Allergy and Air Quality breakdown">
+                  <span class="hero-allergy-left">
+                    <span id="hero-allergy-pill" class="hero-allergy-pill">Allergy: —</span>
+                    <span id="hero-dominant-pollen" class="hero-allergy-meta">Top: —</span>
+                  </span>
+                  <span class="hero-allergy-right">
+                    <span id="hero-aqi-pill" class="hero-aqi-chip">AQI —</span>
+                    <span class="hero-jump-arrow" aria-hidden="true">→</span>
+                  </span>
+                </button>
               </div>
-
-              <!-- Cross-Pack Alert Banner (shown if another saved dog has stricter risk) -->
-              <button type="button" id="pack-advisory-banner" class="pack-advisory-banner hidden"></button>
-
-              <!-- Cited Pavement Methodology & Veterinary Sources (F07/F28) -->
-              <details class="pavement-method-note">
-                <summary>ⓘ How we estimate pavement &amp; veterinary sources</summary>
-                <div class="pavement-method-body">
-                  Pavement estimates are <strong>guidance, not direct surface measurements</strong>. Direct sunlight can heat dark asphalt 40–60°F (22–33°C) above air temperature (<a href="https://www.aaha.org/resources/how-to-protect-dog-paws-from-hot-pavement/" target="_blank" rel="noopener noreferrer">AAHA</a>); <a href="https://archive.news.wsu.edu/press-release/2017/07/06/protect-pets-feet-from-heat/" target="_blank" rel="noopener noreferrer">WSU CVM</a> (citing Berens, <em>JAMA</em> 1970) reports asphalt reaching 125°F (52°C) at 77°F air and 135°F (57°C) at 86°F air in calm sun, where burns can occur in 60 seconds. Use the <strong>7-second bare-hand test</strong> (<a href="https://www.royalkennelclub.com/health-and-dog-care/health-dog-care/health/health-and-care/a-z-of-health-and-care-issues/hot-pavements/" target="_blank" rel="noopener noreferrer">Royal Kennel Club</a>) and take extra caution with flat-faced, senior, or thick-coated dogs (<a href="https://www.avma.org/resources-tools/pet-owners/petcare/walking-your-pet" target="_blank" rel="noopener noreferrer">AVMA</a>).
-                </div>
-              </details>
             </div>
+            <dl class="atlas-now-metrics">
+              <div><dt>Air temp</dt><dd id="atlas-air-temp">—</dd></div>
+              <div><dt>Feels like</dt><dd id="atlas-feels-temp">—</dd></div>
+              <div><dt>UV index</dt><dd id="atlas-uv-val">—</dd></div>
+              <div><dt>Best walk window</dt><dd id="atlas-best-window">—</dd></div>
+            </dl>
+          </aside>
+        </div>
 
-            <!-- Card 2: Today's Weather Summary (Non-redundant, complete almanac) -->
-            <div class="instrument-gauge status-unknown" id="box-heat-safety">
-              <div class="gauge-top-bar">
-                <span class="gauge-index">TODAY'S WEATHER SUMMARY</span>
-                <span class="status-pill status-unknown" id="heat-status-pill">LOADING</span>
-              </div>
-
-              <h3 id="heat-status-title" class="gauge-verdict">Loading Weather Summary…</h3>
-
-              <div class="almanac-metrics-grid">
-                <div class="resp-cell">
-                  <span class="resp-label">Feels Like</span>
-                  <strong id="feels-like-val" class="resp-val">—</strong>
-                </div>
-                <div class="resp-cell">
-                  <span class="resp-label">Humidity &amp; Dew</span>
-                  <strong id="humidity-val" class="resp-val">—</strong>
-                </div>
-                <div class="resp-cell">
-                  <span class="resp-label">Wind &amp; Gusts</span>
-                  <strong id="hero-wind-val" class="resp-val">—</strong>
-                </div>
-                <div class="resp-cell">
-                  <span class="resp-label">Sunrise / Sunset</span>
-                  <strong id="hero-sun-val" class="resp-val">—</strong>
-                </div>
-                <div class="resp-cell">
-                  <span class="resp-label">Visibility</span>
-                  <strong id="hero-vis-val" class="resp-val">—</strong>
-                </div>
-                <div class="resp-cell">
-                  <span class="resp-label">Moon Phase</span>
-                  <strong id="hero-moon-val" class="resp-val">—</strong>
-                </div>
-              </div>
-
-              <div id="solar-arc-card" class="solar-arc-card hidden" aria-label="Daylight progress and golden hour">
-                <div class="solar-arc-top">
-                  <span id="solar-arc-status" class="solar-arc-status">Daylight</span>
-                  <span id="solar-arc-golden" class="solar-arc-golden">Golden Hr —</span>
-                </div>
-                <svg id="solar-arc-svg" class="solar-arc-svg" viewBox="0 0 260 44" aria-hidden="true">
-                  <line x1="12" y1="36" x2="248" y2="36" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
-                  <path d="M 18 36 Q 130 -16 242 36" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2" stroke-dasharray="3 3" />
-                  <path id="solar-arc-progress" d="M 18 36 Q 130 -16 242 36" fill="none" stroke="#E56B25" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" />
-                  <circle id="solar-sun-dot" cx="18" cy="36" r="4.5" fill="#FDBA74" stroke="#0D0F11" stroke-width="1.5" />
-                </svg>
-                <div class="solar-arc-ends">
-                  <span id="solar-rise-lbl">☀ —</span>
-                  <span id="solar-set-lbl">☾ —</span>
-                </div>
-              </div>
-
-              <p id="heat-safety-desc" class="gauge-advisory">Fetching current conditions…</p>
+        <div id="walk-duration-box" class="walk-duration-box walk-plan-stage" aria-label="Walk duration safety outlook">
+          <div class="walk-dur-head">
+            <span class="walk-dur-label">WALK PLAN</span>
+            <div class="walk-dur-rocker" role="radiogroup" aria-label="Planned walk duration">
+              <button type="button" class="walk-dur-btn" role="radio" aria-checked="false" data-mins="15">15 min</button>
+              <button type="button" class="walk-dur-btn active" role="radio" aria-checked="true" data-mins="30">30 min</button>
+              <button type="button" class="walk-dur-btn" role="radio" aria-checked="false" data-mins="60">60 min</button>
             </div>
+          </div>
+          <p id="walk-duration-verdict" class="walk-dur-verdict" aria-live="polite">Checking mid-walk forecast…</p>
+          <p id="walk-plan-legend" class="walk-plan-legend">15 min: checking · 30 min: checking · 60 min: checking</p>
+        </div>
 
+        <div class="walk-safety-timeline-card">
+          <div class="weekly-block-header">
+            <div class="dispatch-label">
+              <span class="pulse-dot amber" aria-hidden="true"></span>
+              <span class="mono-title">24-Hour Walk Safety Timeline</span>
+            </div>
+            <span id="walk-timeline-now" class="mono-tag">Now —</span>
+          </div>
+          <div id="walk-safety-timeline" class="walk-safety-timeline" role="img" aria-label="24-hour walk safety timeline"></div>
+          <p id="walk-timeline-summary" class="walk-timeline-summary">Timeline fills after the hourly forecast loads. Colors are always paired with words.</p>
+        </div>
+
+        <div class="hero-station-grid overview-secondary-grid">
+          <div class="instrument-gauge status-unknown" id="box-heat-safety">
+            <div class="gauge-top-bar">
+              <span class="gauge-index">TODAY'S WEATHER SUMMARY</span>
+              <span class="status-pill status-unknown" id="heat-status-pill">LOADING</span>
+            </div>
+            <h3 id="heat-status-title" class="gauge-verdict">Loading Weather Summary…</h3>
+            <div class="almanac-metrics-grid">
+              <div class="resp-cell"><span class="resp-label">Feels Like</span><strong id="feels-like-val" class="resp-val">—</strong></div>
+              <div class="resp-cell"><span class="resp-label">Humidity &amp; Dew</span><strong id="humidity-val" class="resp-val">—</strong></div>
+              <div class="resp-cell"><span class="resp-label">Wind &amp; Gusts</span><strong id="hero-wind-val" class="resp-val">—</strong></div>
+              <div class="resp-cell"><span class="resp-label">Sunrise / Sunset</span><strong id="hero-sun-val" class="resp-val">—</strong></div>
+              <div class="resp-cell"><span class="resp-label">Visibility</span><strong id="hero-vis-val" class="resp-val">—</strong></div>
+              <div class="resp-cell"><span class="resp-label">Moon Phase</span><strong id="hero-moon-val" class="resp-val">—</strong></div>
+            </div>
+            <div id="solar-arc-card" class="solar-arc-card hidden" aria-label="Daylight progress and golden hour">
+              <div class="solar-arc-top">
+                <span id="solar-arc-status" class="solar-arc-status">Daylight</span>
+                <span id="solar-arc-golden" class="solar-arc-golden">Golden Hr —</span>
+              </div>
+              <svg id="solar-arc-svg" class="solar-arc-svg" viewBox="0 0 260 44" aria-hidden="true">
+                <line x1="12" y1="36" x2="248" y2="36" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+                <path d="M 18 36 Q 130 -16 242 36" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2" stroke-dasharray="3 3" />
+                <path id="solar-arc-progress" d="M 18 36 Q 130 -16 242 36" fill="none" stroke="#E56B25" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" />
+                <circle id="solar-sun-dot" cx="18" cy="36" r="4.5" fill="#FDBA74" stroke="#0D0F11" stroke-width="1.5" />
+              </svg>
+              <div class="solar-arc-ends">
+                <span id="solar-rise-lbl">Rise —</span>
+                <span id="solar-set-lbl">Set —</span>
+              </div>
+            </div>
+            <p id="heat-safety-desc" class="gauge-advisory">Fetching current conditions…</p>
           </div>
         </div>
 
-        <!-- Best Hours to Walk Today Strip (Right beneath Hero + Pavement Check!) -->
         <div class="excursion-dispatch-strip">
           <div class="dispatch-label">
             <span class="pulse-dot amber" aria-hidden="true"></span>
@@ -437,7 +452,6 @@
           <div id="walk-windows-grid" class="windows-ribbon" tabindex="0" role="region" aria-label="Best walk hours today"></div>
         </div>
 
-        <!-- TOP 7-DAY WEATHER & ALLERGY FORECAST -->
         <div id="section-forecast" class="top-weekly-almanac-block">
           <div class="weekly-block-header">
             <div class="dispatch-label">
@@ -445,16 +459,13 @@
               <span class="mono-title">7-Day Weather, Allergy &amp; Walk Forecast</span>
               <span class="hint-subtext">Select any day for details</span>
             </div>
-            <span class="mono-tag" id="weekly-pack-tag">🌿 Daily Pollen &amp; 🐾 Walk tags for: Max</span>
+            <span class="mono-tag" id="weekly-pack-tag">Daily pollen and walk tags for: Max</span>
           </div>
           <div class="weekly-top-grid" id="daily-list"></div>
-
-          <!-- Interactive Selected Day Detail Drawer -->
           <div id="day-detail-drawer" class="day-detail-drawer hidden" aria-live="polite"></div>
         </div>
       </section>
 
-      <!-- ROW 2: 24-HOUR FORECAST -->
       <section id="section-hourly" class="panel horizon-panel span-full">
         <div class="panel-header">
           <div>
@@ -469,17 +480,13 @@
             <span class="leg-chip"><i class="swatch danger" aria-hidden="true"></i> Alert</span>
           </div>
         </div>
-
-        <!-- Hourly SVG Graph (Undistorted aspect ratio + interactive nodes) -->
         <div class="svg-telemetry-frame" id="svg-chart-container">
           <svg id="hourly-svg" class="hourly-svg" viewBox="0 0 1000 205" preserveAspectRatio="xMidYMid meet" tabindex="0" role="slider" aria-label="24-hour forecast timeline scrubber — hover, drag, or use Left and Right arrows" aria-valuemin="0" aria-valuemax="23" aria-valuenow="0"></svg>
         </div>
-
-        <!-- Selected Hour Telemetry Inspector Bar -->
         <div id="hour-inspector-bar" class="hour-inspector-bar" aria-live="polite">
           <div class="hour-inspector-primary">
             <span id="insp-time" class="insp-time-badge">NOW</span>
-            <span id="insp-cond" class="insp-cond-text">Select an hour to inspect surface &amp; air conditions</span>
+            <span id="insp-cond" class="insp-cond-text">Select an hour to inspect surface and air conditions</span>
           </div>
           <div class="hour-inspector-metrics">
             <span class="insp-metric"><span class="insp-k">Air</span> <strong id="insp-air">--°</strong></span>
@@ -490,8 +497,6 @@
             <span class="insp-metric"><span class="insp-k">UV</span> <strong id="insp-uv">--</strong></span>
           </div>
         </div>
-
-        <!-- Hourly Cards Strip with Scroll Controls -->
         <div class="hourly-strip-shell">
           <button type="button" id="hourly-scroll-left" class="strip-scroll-btn left" aria-label="Scroll hourly forecast earlier" title="Scroll earlier">‹</button>
           <div class="hourly-strip" id="hourly-scroller" tabindex="0" role="region" aria-label="24-hour forecast cards"></div>
@@ -499,62 +504,31 @@
         </div>
       </section>
 
-      <!-- ROW 3: LIVE WEATHER RADAR -->
-      <section id="section-radar" class="panel radar-scope-panel span-full">
+      <section id="section-pack" class="panel pack-deck-panel span-full" aria-labelledby="pack-deck-title">
         <div class="panel-header">
           <div>
-            <span class="panel-code">LIVE DOPPLER RADAR</span>
-            <h2 class="panel-title">Precipitation Radar &amp; Storm Tracker</h2>
+            <span class="panel-code">PACK PROFILE AND WALK GEAR</span>
+            <h2 id="pack-deck-title" class="panel-title">Charlie's Pack Deck</h2>
           </div>
-          <div class="radar-scope-controls">
-            <div class="radar-transport-group">
-              <button id="radar-prev-btn" type="button" class="hw-icon-btn" aria-label="Previous radar frame" title="Previous frame">⏮</button>
-              <button id="radar-play-btn" type="button" class="hw-pill-switch radar-play-switch" aria-pressed="false">
-                <span id="radar-play-icon" aria-hidden="true">▶</span>
-                <span id="radar-play-text">Play Radar</span>
-              </button>
-              <button id="radar-next-btn" type="button" class="hw-icon-btn" aria-label="Next radar frame" title="Next frame">⏭</button>
-              <button id="radar-recenter-btn" type="button" class="hw-icon-btn" aria-label="Re-center radar on current city" title="Re-center on city">⌖</button>
-            </div>
-            <span id="radar-zoom-level" class="mono-tag radar-zoom-tag">Zoom 7</span>
-            <span id="radar-timestamp" class="mono-tag radar-clock">Loading radar...</span>
+          <button type="button" id="pack-deck-edit-btn" class="hw-pill-switch">Edit dog profiles</button>
+        </div>
+        <div class="charlie-host-bar">
+          <img id="charlie-pack-sprite" class="charlie-sprite" src="assets/charlie/charlie-happy.webp" alt="" width="112" height="168" />
+          <div class="charlie-speech">
+            <p class="panel-code">GEAR CHECK</p>
+            <p id="charlie-pack-speech" class="charlie-speech-text">Each dog's coat, snout, age, and allergy traits change the walk advice on this desk.</p>
           </div>
         </div>
-
-        <div class="radar-viewport">
-          <div id="radar-map" class="radar-map" role="application" aria-label="Interactive weather radar map"></div>
-          <!-- Subtle Center Crosshair -->
-          <div class="radar-reticle-overlay" aria-hidden="true">
-            <div class="reticle-ring"></div>
-            <div class="reticle-cross-h"></div>
-            <div class="reticle-cross-v"></div>
-          </div>
-          <!-- Radar Intensity Legend -->
-          <div class="radar-dbz-scale">
-            <span class="dbz-label">Rain Intensity</span>
-            <div class="dbz-bars">
-              <span class="dbz-seg light">Light</span>
-              <span class="dbz-seg mod">Mod</span>
-              <span class="dbz-seg heavy">Heavy</span>
-              <span class="dbz-seg extreme">Severe</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Interactive Radar Frame Timeline Scrubber -->
-        <div class="radar-timeline-bar">
-          <span class="mono-label">Timeline:</span>
-          <input type="range" id="radar-scrubber" class="radar-scrubber" min="0" max="10" value="0" aria-label="Scrub radar time frames" disabled />
-          <span id="radar-frame-counter" class="mono-tag">Frame --/--</span>
-        </div>
+        <div id="pack-profile-cards" class="pack-profile-cards" role="list"></div>
+        <div id="pack-gear-deck" class="pack-gear-deck" aria-live="polite"></div>
       </section>
 
-      <!-- ROW 4: AIR QUALITY, POLLEN & ALLERGY FORECAST -->
+
       <section id="allergy-monitor-panel" class="panel allergy-panel span-full">
         <div class="panel-header">
           <div>
-            <span class="panel-code">AIR QUALITY &amp; ALLERGENS</span>
-            <h2 class="panel-title">Pollen &amp; Mold Estimates, EPA Air Quality Index &amp; Allergy Guide</h2>
+            <span class="panel-code">AIR, POLLEN AND SNIFF LAB</span>
+            <h2 class="panel-title">Pollen and Mold Estimates, EPA Air Quality, and Dog Care</h2>
           </div>
           <div class="allergy-header-badges">
             <span id="allergy-data-source-tag" class="mono-tag source-tag" title="Open-Meteo CAMS provides live pollen in Europe; outside Europe, pollen and mold are estimated from season, temperature, humidity, wind, and rain.">Loading…</span>
@@ -567,142 +541,136 @@
           </div>
         </div>
 
-        <div class="allergy-monitor-grid">
-          <!-- Left: 4-Channel Pollen & Mold Spectrum Bars -->
-          <div class="allergen-channels">
-            <div class="allergen-row" data-allergen-help="grass">
-              <div class="allergen-meta">
-                <span class="allergen-name-wrap">
-                  <span class="allergen-name">Grass / Turf Pollen</span>
-                  <button type="button" class="inline-help-trigger" data-help-target="grass" aria-label="Grass pollen definition">?</button>
-                  <span class="help-popover" role="tooltip">
-                    <strong>Grass / Turf Pollen (Poaceae)</strong>
-                    Common late-spring and summer allergen (Bermuda, Timothy, Bluegrass, Rye). Can trigger human hay fever when airborne and cling to dog paws on lawns.
-                  </span>
-                </span>
-                <strong id="pollen-grass-val" class="allergen-level">—</strong>
+        <div class="sniff-lab">
+          <div class="sniff-gauges" aria-label="Atmospheric gauges">
+            <div class="aqi-cell has-help sniff-gauge" data-help-target="aqi">
+              <div class="aqi-cell-top">
+                <span class="aqi-label">US EPA AQI</span>
+                <button type="button" class="inline-help-trigger sm" data-help-target="aqi" aria-label="US EPA AQI definition">?</button>
               </div>
-              <div class="allergen-bar-track">
-                <div id="pollen-grass-bar" class="allergen-bar-fill" style="width: 0%;"></div>
+              <strong id="aqi-num-val" class="aqi-val">--</strong>
+              <span id="sniff-aqi-word" class="sniff-gauge-word">Waiting</span>
+              <span class="help-popover" role="tooltip">
+                <strong>US EPA Air Quality Index (0–500)</strong>
+                EPA air pollution scale. 0–50: Good; 51–100: Moderate; 101–150: Unhealthy for Sensitive Groups; 151+: Unhealthy for all outdoor exercise.
+              </span>
+            </div>
+            <div class="aqi-cell has-help sniff-gauge" data-help-target="pm25">
+              <div class="aqi-cell-top">
+                <span class="aqi-label">PM2.5 Fine Dust</span>
+                <button type="button" class="inline-help-trigger sm" data-help-target="pm25" aria-label="PM2.5 definition">?</button>
+              </div>
+              <strong id="pm25-val" class="aqi-val">-- µg/m³</strong>
+              <span class="help-popover" role="tooltip">
+                <strong>Fine Particulate Matter (&lt;2.5 Microns)</strong>
+                Fine inhalable particles from smoke and exhaust that can enter deep lung tissue during outdoor exercise.
+              </span>
+            </div>
+            <div class="aqi-cell has-help sniff-gauge" data-help-target="ozone">
+              <div class="aqi-cell-top">
+                <span class="aqi-label">Ozone (O₃)</span>
+                <button type="button" class="inline-help-trigger sm" data-help-target="ozone" aria-label="Ozone definition">?</button>
+              </div>
+              <strong id="ozone-val" class="aqi-val">-- µg/m³</strong>
+              <span class="help-popover" role="tooltip">
+                <strong>Ground-Level Ozone (O₃)</strong>
+                Smog formed when sunlight reacts with vehicle and industrial emissions on warm afternoons.
+              </span>
+            </div>
+            <div class="aqi-cell has-help sniff-gauge" data-help-target="pm10">
+              <div class="aqi-cell-top">
+                <span class="aqi-label">PM10 Dust</span>
+                <button type="button" class="inline-help-trigger sm" data-help-target="pm10" aria-label="PM10 definition">?</button>
+              </div>
+              <strong id="pm10-val" class="aqi-val">-- µg/m³</strong>
+              <span class="help-popover" role="tooltip">
+                <strong>Coarse Particulates (&lt;10 Microns)</strong>
+                Airborne road dust, soil, and pollen fragments.
+              </span>
+            </div>
+            <p class="sniff-air-meta"><span id="sniff-air-temp">Air —</span> · <span id="sniff-humidity">Humidity —</span></p>
+          </div>
+
+          <div class="sniff-stage">
+            <div class="charlie-host-bar compact">
+              <img id="charlie-sniff-sprite" class="charlie-sprite" src="assets/charlie/charlie-sniff.webp" alt="" width="120" height="180" />
+              <div class="charlie-speech">
+                <p class="panel-code">SNIFF LAB</p>
+                <p id="charlie-sniff-speech" class="charlie-speech-text">Checking pollen jars and air readings…</p>
               </div>
             </div>
-
-            <div class="allergen-row" data-allergen-help="tree">
-              <div class="allergen-meta">
-                <span class="allergen-name-wrap">
-                  <span class="allergen-name">Tree Pollen</span>
-                  <button type="button" class="inline-help-trigger" data-help-target="tree" aria-label="Tree pollen definition">?</button>
-                  <span class="help-popover" role="tooltip">
-                    <strong>Tree Pollen (Oak, Birch, Alder, Pine)</strong>
-                    Wind-dispersed spring pollen. A primary driver of spring sinus congestion and itchy eyes; also settles on outdoor surfaces and pet coats.
+            <div class="allergen-channels specimen-row">
+              <div class="allergen-row specimen-jar" data-allergen-help="grass">
+                <div class="allergen-meta">
+                  <span class="allergen-name-wrap">
+                    <span class="allergen-name">Grass / Turf Pollen</span>
+                    <button type="button" class="inline-help-trigger" data-help-target="grass" aria-label="Grass pollen definition">?</button>
+                    <span class="help-popover" role="tooltip"><strong>Grass / Turf Pollen (Poaceae)</strong> Common late-spring and summer allergen. Can cling to dog paws on lawns.</span>
                   </span>
-                </span>
-                <strong id="pollen-tree-val" class="allergen-level">—</strong>
+                  <strong id="pollen-grass-val" class="allergen-level">—</strong>
+                </div>
+                <div class="allergen-bar-track"><div id="pollen-grass-bar" class="allergen-bar-fill" style="width: 0%;"></div></div>
               </div>
-              <div class="allergen-bar-track">
-                <div id="pollen-tree-bar" class="allergen-bar-fill" style="width: 0%;"></div>
-              </div>
-            </div>
-
-            <div class="allergen-row" data-allergen-help="weed">
-              <div class="allergen-meta">
-                <span class="allergen-name-wrap">
-                  <span class="allergen-name">Ragweed &amp; Weeds</span>
-                  <button type="button" class="inline-help-trigger" data-help-target="weed" aria-label="Ragweed and weed pollen definition">?</button>
-                  <span class="help-popover" role="tooltip">
-                    <strong>Ragweed &amp; Herbaceous Weeds (Ambrosia, Mugwort)</strong>
-                    Late-summer to autumn allergen active until frost. Triggers human seasonal allergies and can irritate sensitive skin or paws in dogs.
+              <div class="allergen-row specimen-jar" data-allergen-help="tree">
+                <div class="allergen-meta">
+                  <span class="allergen-name-wrap">
+                    <span class="allergen-name">Tree Pollen</span>
+                    <button type="button" class="inline-help-trigger" data-help-target="tree" aria-label="Tree pollen definition">?</button>
+                    <span class="help-popover" role="tooltip"><strong>Tree Pollen</strong> Wind-dispersed spring pollen that settles on outdoor surfaces and pet coats.</span>
                   </span>
-                </span>
-                <strong id="pollen-weed-val" class="allergen-level">—</strong>
+                  <strong id="pollen-tree-val" class="allergen-level">—</strong>
+                </div>
+                <div class="allergen-bar-track"><div id="pollen-tree-bar" class="allergen-bar-fill" style="width: 0%;"></div></div>
               </div>
-              <div class="allergen-bar-track">
-                <div id="pollen-weed-bar" class="allergen-bar-fill" style="width: 0%;"></div>
-              </div>
-            </div>
-
-            <div class="allergen-row" data-allergen-help="mold">
-              <div class="allergen-meta">
-                <span class="allergen-name-wrap">
-                  <span class="allergen-name">Mold &amp; Damp Spores (Est.)</span>
-                  <button type="button" class="inline-help-trigger" data-help-target="mold" aria-label="Mold spores definition">?</button>
-                  <span class="help-popover" role="tooltip">
-                    <strong>Fungal Mold &amp; Damp Spores (Estimated Model)</strong>
-                    Estimated from humidity, precipitation, season, and freezing temperatures. Spores thrive in damp soil and wet leaves.
+              <div class="allergen-row specimen-jar" data-allergen-help="weed">
+                <div class="allergen-meta">
+                  <span class="allergen-name-wrap">
+                    <span class="allergen-name">Ragweed and Weeds</span>
+                    <button type="button" class="inline-help-trigger" data-help-target="weed" aria-label="Ragweed and weed pollen definition">?</button>
+                    <span class="help-popover" role="tooltip"><strong>Ragweed and Weeds</strong> Late-summer to autumn allergen active until frost.</span>
                   </span>
-                </span>
-                <strong id="pollen-mold-val" class="allergen-level">—</strong>
+                  <strong id="pollen-weed-val" class="allergen-level">—</strong>
+                </div>
+                <div class="allergen-bar-track"><div id="pollen-weed-bar" class="allergen-bar-fill" style="width: 0%;"></div></div>
               </div>
-              <div class="allergen-bar-track">
-                <div id="pollen-mold-bar" class="allergen-bar-fill" style="width: 0%;"></div>
+              <div class="allergen-row specimen-jar" data-allergen-help="mold">
+                <div class="allergen-meta">
+                  <span class="allergen-name-wrap">
+                    <span class="allergen-name">Mold and Damp Spores (Est.)</span>
+                    <button type="button" class="inline-help-trigger" data-help-target="mold" aria-label="Mold spores definition">?</button>
+                    <span class="help-popover" role="tooltip"><strong>Fungal Mold and Damp Spores</strong> Estimated from humidity, precipitation, season, and freezing temperatures.</span>
+                  </span>
+                  <strong id="pollen-mold-val" class="allergen-level">—</strong>
+                </div>
+                <div class="allergen-bar-track"><div id="pollen-mold-bar" class="allergen-bar-fill" style="width: 0%;"></div></div>
               </div>
             </div>
           </div>
 
-          <!-- Right: Air Quality Metrics & Outdoor Guidance -->
-          <div class="allergy-protocol-card" id="allergy-protocol-card">
-            <div class="aqi-telemetry-strip">
-              <div class="aqi-cell has-help" data-help-target="aqi">
-                <div class="aqi-cell-top">
-                  <span class="aqi-label">US EPA AQI</span>
-                  <button type="button" class="inline-help-trigger sm" data-help-target="aqi" aria-label="US EPA AQI definition">?</button>
-                </div>
-                <strong id="aqi-num-val" class="aqi-val">--</strong>
-                <span class="help-popover" role="tooltip">
-                  <strong>US EPA Air Quality Index (0–500)</strong>
-                  EPA air pollution scale. 0–50: Good; 51–100: Moderate; 101–150: Unhealthy for Sensitive Groups; 151+: Unhealthy for all outdoor exercise.
-                </span>
-              </div>
-              <div class="aqi-cell has-help" data-help-target="pm25">
-                <div class="aqi-cell-top">
-                  <span class="aqi-label">PM2.5 Fine</span>
-                  <button type="button" class="inline-help-trigger sm" data-help-target="pm25" aria-label="PM2.5 definition">?</button>
-                </div>
-                <strong id="pm25-val" class="aqi-val">-- µg/m³</strong>
-                <span class="help-popover" role="tooltip">
-                  <strong>Fine Particulate Matter (&lt;2.5 Microns)</strong>
-                  Fine inhalable particles from smoke and exhaust that can enter deep lung tissue during outdoor exercise.
-                </span>
-              </div>
-              <div class="aqi-cell has-help" data-help-target="pm10">
-                <div class="aqi-cell-top">
-                  <span class="aqi-label">PM10 Dust</span>
-                  <button type="button" class="inline-help-trigger sm" data-help-target="pm10" aria-label="PM10 definition">?</button>
-                </div>
-                <strong id="pm10-val" class="aqi-val">-- µg/m³</strong>
-                <span class="help-popover" role="tooltip">
-                  <strong>Coarse Particulates (&lt;10 Microns)</strong>
-                  Airborne road dust, soil, and pollen fragments that can irritate eyes, throat, and nasal passages on windy days.
-                </span>
-              </div>
-              <div class="aqi-cell has-help" data-help-target="ozone">
-                <div class="aqi-cell-top">
-                  <span class="aqi-label">Ozone (O₃)</span>
-                  <button type="button" class="inline-help-trigger sm" data-help-target="ozone" aria-label="Ozone definition">?</button>
-                </div>
-                <strong id="ozone-val" class="aqi-val">-- µg/m³</strong>
-                <span class="help-popover" role="tooltip">
-                  <strong>Ground-Level Ozone (O₃)</strong>
-                  Smog formed when sunlight reacts with vehicle and industrial emissions on warm afternoons. Can irritate airways during exercise.
-                </span>
-              </div>
+          <aside class="allergy-protocol-card sniff-care" id="allergy-protocol-card">
+            <p class="panel-code">PAW AND COAT CARE VERDICT</p>
+            <h3 id="allergy-verdict-title" class="derm-title">Checking air and pollen…</h3>
+            <p id="allergy-verdict-desc" class="derm-desc">Evaluating local pollen levels and EPA particulate concentrations...</p>
+            <div class="care-action-cards">
+              <article class="care-action-card">
+                <h4>Wipe paws after walk</h4>
+                <p>Removes trapped pollen and grass allergens from pads and fur.</p>
+              </article>
+              <article class="care-action-card">
+                <h4>Dry between toes</h4>
+                <p>Helps prevent irritation from damp grass and mold spores after wet walks.</p>
+              </article>
+              <article class="care-action-card">
+                <h4 id="sniff-allergy-risk-title">Allergy risk for this dog</h4>
+                <p id="sniff-allergy-risk-copy">Waiting for the active dog profile and live readings.</p>
+              </article>
             </div>
-
-            <div class="canine-dermatitis-readout">
-              <div class="derm-header">
-                <span class="panel-code">OUTDOOR AIR &amp; ALLERGY SUMMARY</span>
-                <h3 id="allergy-verdict-title" class="derm-title">Clean Air &amp; Low Pollen</h3>
-              </div>
-              <p id="allergy-verdict-desc" class="derm-desc">
-                Evaluating local pollen levels and EPA particulate concentrations...
-              </p>
-              <div class="symptom-watch-row" id="symptom-watch-row">
-                <span class="symptom-chip">🌬️ Sinus / Hay Fever: Low</span>
-                <span class="symptom-chip">🏃 Outdoor Exercise: Ideal</span>
-                <span class="symptom-chip">🐾 Dog Walk: Standard Check</span>
-              </div>
+            <div class="symptom-watch-row" id="symptom-watch-row">
+              <span class="symptom-chip">Sinus / Hay Fever: —</span>
+              <span class="symptom-chip">Outdoor Exercise: —</span>
+              <span class="symptom-chip">Dog Walk: —</span>
             </div>
-          </div>
+          </aside>
         </div>
 
         <!-- EXPANDABLE ALLERGEN & PARTICULATE GUIDE DRAWER -->
@@ -851,6 +819,133 @@
             </article>
           </div>
         </div>
+
+      </section>
+
+
+      <section id="section-radar" class="panel radar-scope-panel span-full">
+        <div class="panel-header">
+          <div>
+            <span class="panel-code">DOPPLER RADAR AND ATIS TOWER</span>
+            <h2 class="panel-title">Precipitation Radar, Storm Track, and Airport Weather</h2>
+          </div>
+          <div class="radar-scope-controls">
+            <div class="radar-transport-group">
+              <button id="radar-prev-btn" type="button" class="hw-icon-btn" aria-label="Previous radar frame" title="Previous frame">⏮</button>
+              <button id="radar-play-btn" type="button" class="hw-pill-switch radar-play-switch" aria-pressed="false">
+                <span id="radar-play-icon" aria-hidden="true">▶</span>
+                <span id="radar-play-text">Play Radar</span>
+              </button>
+              <button id="radar-next-btn" type="button" class="hw-icon-btn" aria-label="Next radar frame" title="Next frame">⏭</button>
+              <button id="radar-recenter-btn" type="button" class="hw-icon-btn" aria-label="Re-center radar on current city" title="Re-center on city">⌖</button>
+            </div>
+            <span id="radar-zoom-level" class="mono-tag radar-zoom-tag">Zoom 7</span>
+            <span id="radar-timestamp" class="mono-tag radar-clock">Loading radar...</span>
+          </div>
+        </div>
+
+        <div class="radar-atis-stage">
+          <div class="radar-viewport">
+            <div id="radar-map" class="radar-map" role="application" aria-label="Interactive weather radar map"></div>
+            <div class="radar-reticle-overlay" aria-hidden="true">
+              <div class="reticle-ring"></div>
+              <div class="reticle-cross-h"></div>
+              <div class="reticle-cross-v"></div>
+            </div>
+            <div class="radar-dbz-scale">
+              <span class="dbz-label">Rain Intensity</span>
+              <div class="dbz-bars">
+                <span class="dbz-seg light">Light</span>
+                <span class="dbz-seg mod">Mod</span>
+                <span class="dbz-seg heavy">Heavy</span>
+                <span class="dbz-seg extreme">Severe</span>
+              </div>
+            </div>
+          </div>
+
+          <aside class="storm-walk-card" aria-label="Storm and walk countdown">
+            <div class="charlie-host-bar compact">
+              <img id="charlie-radar-sprite" class="charlie-sprite" src="assets/charlie/charlie-rain.webp" alt="" width="112" height="168" />
+              <div class="charlie-speech">
+                <p class="panel-code">TOWER DESK</p>
+                <p id="charlie-radar-speech" class="charlie-speech-text">Watching radar and the nearest airport report…</p>
+              </div>
+            </div>
+            <p class="panel-code">STORM AND WALK COUNTDOWN</p>
+            <p id="rain-countdown-label" class="rain-countdown-label">Rain arrives</p>
+            <strong id="rain-countdown-val" class="rain-countdown-val">—</strong>
+            <p id="rain-countdown-detail" class="rain-countdown-detail">Waiting for the hourly rain forecast.</p>
+            <p id="radar-wind-readout" class="radar-wind-readout">Wind —</p>
+            <div id="quick-walk-callout" class="quick-walk-callout">
+              <strong id="quick-walk-title">Quick walk</strong>
+              <p id="quick-walk-copy">Checking whether a short walk fits before rain.</p>
+            </div>
+          </aside>
+        </div>
+
+        <div class="radar-timeline-bar">
+          <span class="mono-label">Timeline:</span>
+          <input type="range" id="radar-scrubber" class="radar-scrubber" min="0" max="10" value="0" aria-label="Scrub radar time frames" disabled />
+          <span id="radar-frame-counter" class="mono-tag">Frame --/--</span>
+        </div>
+      </section>
+
+      <!-- ROW 6: AVIATION METEOROLOGY — LOCAL D-ATIS, METAR & LIVEATC -->
+      <section id="section-atis" class="panel atis-panel span-full" aria-label="Local aviation ATIS and METAR weather">
+        <div class="panel-header-row">
+          <div>
+            <span class="panel-code">AVIATION METEOROLOGY · D-ATIS &amp; METAR</span>
+            <h2 class="panel-heading">Local Airport ATIS &amp; Flight Weather</h2>
+          </div>
+          <div class="atis-badges-row">
+            <span id="atis-fltcat-pill" class="atis-fltcat-pill fltcat-vfr" title="FAA Flight Category (VFR, MVFR, IFR, LIFR)">VFR</span>
+            <span id="atis-info-pill" class="mono-tag" title="Current ATIS Information Letter">SYNCING…</span>
+            <span id="atis-source-tag" class="mono-tag">NOAA / FAA</span>
+          </div>
+        </div>
+
+        <div class="atis-toolbar">
+          <div class="atis-station-meta">
+            <strong id="atis-station-title" class="atis-station-title">Tuning nearest reporting airport…</strong>
+            <div id="atis-nearby-chips" class="atis-nearby-chips" role="group" aria-label="Nearby reporting airports"></div>
+          </div>
+          <div class="atis-audio-actions">
+            <button id="atis-speak-btn" type="button" class="hw-pill-switch atis-speak-btn" aria-pressed="false" title="Read the live ATIS/METAR aloud with VHF radio cadence in your browser">
+              <span id="atis-speak-icon" aria-hidden="true">▶</span>
+              <span id="atis-speak-label">Play VHF Readout</span>
+            </button>
+            <a id="atis-liveatc-link" href="https://www.liveatc.net/" target="_blank" rel="noopener noreferrer" class="gov-dispatch-link atis-liveatc-link" title="Open live ATC &amp; ATIS radio feeds for this airport on LiveATC.net">
+              <span aria-hidden="true"></span>
+              <span id="atis-liveatc-label">LiveATC Audio</span>
+              <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" stroke-width="2.5" fill="none" aria-hidden="true">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <div id="atis-decoded-strip" class="atis-decoded-strip hidden" aria-label="Plain-English aviation weather summary">
+          <div class="atis-dec-cell"><span class="atis-dec-label">WIND</span><strong id="atis-dec-wind" class="atis-dec-val">—</strong></div>
+          <div class="atis-dec-cell"><span class="atis-dec-label">VISIBILITY</span><strong id="atis-dec-vis" class="atis-dec-val">—</strong></div>
+          <div class="atis-dec-cell"><span class="atis-dec-label">SKY / CEILING</span><strong id="atis-dec-sky" class="atis-dec-val">—</strong></div>
+          <div class="atis-dec-cell"><span class="atis-dec-label">ALTIMETER</span><strong id="atis-dec-altim" class="atis-dec-val">—</strong></div>
+        </div>
+
+        <div id="atis-broadcast-box" class="atis-broadcast-box" aria-live="polite">
+          <div id="atis-datis-block" class="atis-teletype-block hidden">
+            <div class="atis-block-label">DIGITAL ATIS BROADCAST (FAA D-ATIS)</div>
+            <pre id="atis-datis-text" class="atis-teletype-text"></pre>
+          </div>
+          <div id="atis-metar-block" class="atis-teletype-block">
+            <div class="atis-block-label">RAW AVIATION METAR</div>
+            <pre id="atis-metar-text" class="atis-teletype-text">Waiting for nearest airport observation…</pre>
+          </div>
+        </div>
+
+        <p class="atis-footnote">
+          <strong>Audio note:</strong> LiveATC.net prohibits direct stream hotlinking/iframe embeds, so <em>LiveATC Audio</em> opens the official live ATC &amp; ATIS feed page for this airport. Use <em>Play VHF Readout</em> to hear the live ATIS/METAR broadcast synthesized locally in your browser.
+        </p>
       </section>
 
       <!-- ROW 5: CURRENT WEATHER DETAILS (FULL WIDTH) -->
@@ -860,7 +955,7 @@
             <span class="panel-code">OBSERVATIONS</span>
             <h2 class="panel-title">Current Weather Details</h2>
           </div>
-          <span class="mono-tag" id="sensors-summary-tag">✋ Tip: Test sun-baked pavement with your bare hand for 7 seconds</span>
+          <span class="mono-tag" id="sensors-summary-tag">Tip: Test sun-baked pavement with your bare hand for 7 seconds</span>
         </div>
 
         <div class="sensor-dials-grid six-col-sensors">
@@ -923,75 +1018,17 @@
         </div>
       </section>
 
-      <!-- ROW 6: AVIATION METEOROLOGY — LOCAL D-ATIS, METAR & LIVEATC -->
-      <section id="section-atis" class="panel atis-panel span-full" aria-label="Local aviation ATIS and METAR weather">
-        <div class="panel-header-row">
-          <div>
-            <span class="panel-code">AVIATION METEOROLOGY · D-ATIS &amp; METAR</span>
-            <h2 class="panel-heading">Local Airport ATIS &amp; Flight Weather</h2>
-          </div>
-          <div class="atis-badges-row">
-            <span id="atis-fltcat-pill" class="atis-fltcat-pill fltcat-vfr" title="FAA Flight Category (VFR, MVFR, IFR, LIFR)">VFR</span>
-            <span id="atis-info-pill" class="mono-tag" title="Current ATIS Information Letter">SYNCING…</span>
-            <span id="atis-source-tag" class="mono-tag">NOAA / FAA</span>
-          </div>
-        </div>
-
-        <div class="atis-toolbar">
-          <div class="atis-station-meta">
-            <strong id="atis-station-title" class="atis-station-title">Tuning nearest reporting airport…</strong>
-            <div id="atis-nearby-chips" class="atis-nearby-chips" role="group" aria-label="Nearby reporting airports"></div>
-          </div>
-          <div class="atis-audio-actions">
-            <button id="atis-speak-btn" type="button" class="hw-pill-switch atis-speak-btn" aria-pressed="false" title="Read the live ATIS/METAR aloud with VHF radio cadence in your browser">
-              <span id="atis-speak-icon" aria-hidden="true">▶</span>
-              <span id="atis-speak-label">Play VHF Readout</span>
-            </button>
-            <a id="atis-liveatc-link" href="https://www.liveatc.net/" target="_blank" rel="noopener noreferrer" class="gov-dispatch-link atis-liveatc-link" title="Open live ATC &amp; ATIS radio feeds for this airport on LiveATC.net">
-              <span aria-hidden="true">📻</span>
-              <span id="atis-liveatc-label">LiveATC Audio</span>
-              <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" stroke-width="2.5" fill="none" aria-hidden="true">
-                <line x1="7" y1="17" x2="17" y2="7"></line>
-                <polyline points="7 7 17 7 17 17"></polyline>
-              </svg>
-            </a>
-          </div>
-        </div>
-
-        <div id="atis-decoded-strip" class="atis-decoded-strip hidden" aria-label="Plain-English aviation weather summary">
-          <div class="atis-dec-cell"><span class="atis-dec-label">WIND</span><strong id="atis-dec-wind" class="atis-dec-val">—</strong></div>
-          <div class="atis-dec-cell"><span class="atis-dec-label">VISIBILITY</span><strong id="atis-dec-vis" class="atis-dec-val">—</strong></div>
-          <div class="atis-dec-cell"><span class="atis-dec-label">SKY / CEILING</span><strong id="atis-dec-sky" class="atis-dec-val">—</strong></div>
-          <div class="atis-dec-cell"><span class="atis-dec-label">ALTIMETER</span><strong id="atis-dec-altim" class="atis-dec-val">—</strong></div>
-        </div>
-
-        <div id="atis-broadcast-box" class="atis-broadcast-box" aria-live="polite">
-          <div id="atis-datis-block" class="atis-teletype-block hidden">
-            <div class="atis-block-label">DIGITAL ATIS BROADCAST (FAA D-ATIS)</div>
-            <pre id="atis-datis-text" class="atis-teletype-text"></pre>
-          </div>
-          <div id="atis-metar-block" class="atis-teletype-block">
-            <div class="atis-block-label">RAW AVIATION METAR</div>
-            <pre id="atis-metar-text" class="atis-teletype-text">Waiting for nearest airport observation…</pre>
-          </div>
-        </div>
-
-        <p class="atis-footnote">
-          <strong>Audio note:</strong> LiveATC.net prohibits direct stream hotlinking/iframe embeds, so <em>LiveATC Audio</em> opens the official live ATC &amp; ATIS feed page for this airport. Use <em>Play VHF Readout</em> to hear the live ATIS/METAR broadcast synthesized locally in your browser.
-        </p>
-      </section>
 
     </main>
 
-    <!-- FOOTER -->
     <footer class="station-footer">
       <div class="footer-left">
-        <span class="mono-code">PawCast Weather <span id="footer-version-tag">v5.4.0</span></span>
-        <span>Forecasts from Open-Meteo, CAMS Air Quality, NOAA National Weather Service, FAA D-ATIS &amp; RainViewer Radar. Dog &amp; allergy notes are informational only and not veterinary or medical advice.</span>
+        <span class="mono-code">PawCast Weather <span id="footer-version-tag">v6.0.0</span></span>
+        <span>Forecasts from Open-Meteo, CAMS Air Quality, NOAA National Weather Service, FAA D-ATIS and RainViewer Radar. Dog and allergy notes are informational only and not veterinary or medical advice.</span>
       </div>
       <div class="footer-right">
-        <span class="privacy-pill">Saved cities &amp; dog profiles stored locally in your browser</span>
-        <button id="footer-save-html-btn" type="button" class="hw-btn secondary sm-btn" title="Save a standalone local HTML copy with your current dogs and cities embedded">💾 Save Local HTML</button>
+        <span class="privacy-pill">Saved cities and dog profiles stored locally in your browser</span>
+        <button id="footer-save-html-btn" type="button" class="hw-btn secondary sm-btn" title="Save a standalone local HTML copy with your current dogs and cities embedded">Save Local HTML</button>
       </div>
     </footer>
 
@@ -1201,4 +1238,3 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
   <script src="app.js" defer></script>
 </body>
-</html>

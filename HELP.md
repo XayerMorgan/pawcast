@@ -1,6 +1,8 @@
 # PawCast User Guide & Help Manual
 
-Welcome to **PawCast**. This guide explains every control, gauge, forecast panel, and customization option in the station interface.
+Welcome to **PawCast** (`v6.0.0`). Professor Charlie hosts the walk desk. This guide explains every control, gauge, forecast panel, and customization option.
+
+On a first visit, PawCast asks for your location or a city search. It does not silently open on New York.
 
 ---
 
