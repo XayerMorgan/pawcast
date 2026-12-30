@@ -1,6 +1,6 @@
 # PawCast — Project Facts & Technical Reference
 
-This document records the architecture, data sources, formulas, storage, and deploy layout of **PawCast v6.0.0**.
+This document records the architecture, data sources, formulas, storage, and deploy layout of **PawCast v6.1.0**.
 
 ---
 
@@ -9,8 +9,8 @@ This document records the architecture, data sources, formulas, storage, and dep
 | Property | Value |
 | :--- | :--- |
 | **Project Name** | PawCast |
-| **Version** | `v6.0.0` |
-| **Engine Revision** | Rev 6.0 |
+| **Version** | `v6.1.0` |
+| **Engine Revision** | Rev 6.1 |
 | **Repository** | `https://github.com/XayerMorgan/pawcast` |
 | **Live site** | `https://pawcast-xm.netlify.app/` (manual deploy; site is not linked to this repo) |
 | **Application Type** | Client-side static web app |
@@ -31,11 +31,11 @@ This document records the architecture, data sources, formulas, storage, and dep
 | :--- | :--- | :--- |
 | `weather.html` | ~75 KB (1,240 lines) | Source markup, landmarks, v6 stages, dialogs, allergen guide |
 | `styles.css` | ~103 KB (4,774 lines) | Type scale, v6 layout, reduced-motion rules |
-| `app.js` | ~239 KB (5,827 lines) | Telemetry, pavement/heat/allergy models, radar, ATIS, Charlie desk |
-| `pawcast.html` | ~837 KB | Generated single-file bundle |
-| `sw.js` | ~2 KB | Network-first shell cache `pawcast-shell-v11` |
+| `app.js` | Telemetry, pavement/heat/allergy models, radar, ATIS, walk indicator |
+| `pawcast.html` | Generated single-file bundle |
+| `sw.js` | Network-first shell cache `pawcast-shell-v13` |
 | `logo-96.webp` | 1.5 KB | 96×96 header mark, precached |
-| `assets/charlie/*.webp` | ~19–25 KB each | Transparent Charlie sprites |
+| `assets/charlie/*.webp` | ~19–25 KB each | happy, heat, rain, and sniff sprites; caution sprite removed |
 | `field_station_day.webp` | ~106 KB | Day hero backdrop |
 | `field_station_night.webp` | ~82 KB | Night hero backdrop |
 | `netlify/functions/atis.mjs` | ~5 KB | FAA D-ATIS + NOAA METAR function |

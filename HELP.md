@@ -1,8 +1,8 @@
 # PawCast User Guide
 
-Welcome to **PawCast** (`v6.0.0`). Professor Charlie hosts the walk desk. This guide matches the current screens, labels, and tabs.
+Welcome to **PawCast** (`v6.1.0`). The forecast comes first, then one walk indicator. A small Charlie drawing may sit beside that indicator. This guide matches the current screens, labels, and tabs.
 
-On a first visit, PawCast asks **Where should we check the walk?** Choose **Use my location** or **Search for a city**. It does not silently open on New York.
+On a first visit, PawCast asks **Check the weather for your location**. Choose **Use my location** or **Search for a city**. It does not silently open on New York.
 
 ---
 
@@ -58,22 +58,24 @@ Keyboard shortcuts outside text fields:
 
 The jump bar has seven tabs:
 
-1. **Overview** — Charlie, walk verdict, pavement atlas, walk plan, 24-hour walk-safety timeline, weather summary, best walk hours, and the 7-day strip.
-2. **7-Day** — Jumps to the 7-day forecast on Overview. Select a day for details.
-3. **24-Hour** — Temperature curve, rain bars, hour inspector, and hourly cards.
-4. **Pack** — **Charlie's Pack Deck**, with dog cards and gear advice.
-5. **Air & Pollen** — Sniff lab with AQI gauges, pollen jars, and paw-care cards.
-6. **Radar & ATIS** — Rain radar, storm countdown, and the airport ATIS/METAR panel below it.
+1. **Overview** — Returns to the top: current weather, next hours, 7-day forecast, walk indicator, then asphalt versus lawn and the walk plan. A small Charlie may sit beside the indicator.
+2. **7-Day** — Jumps to the 7-day forecast. Select a day for details.
+3. **24-Hour** — Temperature curve, rain bars, hour inspector, and hourly cards with Safe, Caution, or Alert.
+4. **Radar & ATIS** — Rain radar, storm countdown, Charlie, and the airport ATIS/METAR panel.
+5. **Air & Pollen** — AQI gauges, pollen jars, Charlie, and paw-care cards.
+6. **Pack** — Dog cards, gear advice, and Charlie.
 7. **Details** — Rain chance, wind, UV, humidity, dew point, and pressure.
 
 ---
 
-## 4. Overview: verdict, paw test, and pavement estimate
+## 4. Overview: forecast and walk indicator
 
-Professor Charlie’s speech uses the live air, asphalt, and lawn numbers. The verdict banner, **RIGHT NOW FOR [DOG]**, says whether it is a good time to walk. If air quality did not load, the banner says surfaces look comfortable and that air quality is unavailable. It does not invent an AQI.
+The walk indicator uses live values, for example **Good to walk Max · Pavement ~53°F (est.)**. A non-safe state names the cause and what to do, such as **Too hot to walk Max · Pavement ~156°F (est.). Use grass or shade.** Heat, cold, storm, rain, and air quality use their own wording and do not blame pavement when pavement is not the cause. If weather did not load, it says **No data · Walk conditions unavailable**. If air quality did not load, the indicator says air quality is unavailable. It does not invent an AQI.
 
-### 7-second paw test
-The dial is a reminder, not a sensor. Press the back of your bare hand on sunlit pavement for **7 seconds**. If you cannot hold it comfortably, the pavement is too hot for paws. The dial also shows the estimated asphalt temperature in words such as **Safe**, **Caution**, or **Burn risk**.
+A small Charlie may appear beside the indicator. He is hidden when the walk is only a caution and heat is not the reason, so a happy drawing never sits beside a warning. Heat uses the heat drawing only when heat is the cause. The asphalt and lawn comparison has no Charlie.
+
+### 7-second hand test
+Press the back of your bare hand on sunlit pavement for **7 seconds**. If you cannot hold it comfortably, the pavement is too hot for paws. The surface details show the estimated asphalt temperature in words such as **Paw safe**, **Caution**, or **Burn risk**.
 
 ### Pavement estimate
 PawCast estimates asphalt and lawn temperatures from air temperature, UV, day or night, and wind. Direct sun can heat dark asphalt about **40–60°F** above air temperature. The model can add up to **+60°F** at peak sun, then subtract a little for wind. Lawn is estimated a few degrees cooler than air.
@@ -101,7 +103,7 @@ If two or more dogs are saved, **Pack Check** compares their walk status. **Copy
 
 ## 5. Pack: dog profiles and walk gear
 
-**Charlie's Pack Deck** is the main place to see how each dog changes the advice. Each card shows size, coat, snout, age, and allergy status, plus the current walk result.
+**Pack** is the main place to see how each dog changes the advice. Each card shows size, coat, snout, age, and allergy status, plus the current walk result.
 
 Click a card to make that dog active. Click **Edit dog profiles**, the header **Dog: [Name]** button, **+ Dog**, or a dog chip’s pencil to open **Manage Dogs & Walk Preferences**.
 
@@ -159,10 +161,10 @@ On a full Netlify deploy, ATIS comes from `/.netlify/functions/atis`. If that fu
 
 **Details** shows rain chance, wind and gusts, UV index, humidity, dew point, and pressure.
 
-If NOAA posts an active US alert, a banner appears above the walk verdict.
+If NOAA posts an active US alert, a banner appears above current conditions.
 
 Offline:
-- The service worker caches the app shell, including the logo and Charlie sprites.
+- The service worker caches the app shell, including the logo and the remaining Charlie drawings.
 - Recent city readings stay in the browser for 6 hours.
 - If the network fails, PawCast shows the cached reading with a timestamp and **Retry Now**.
 
@@ -173,4 +175,4 @@ Offline:
 - **No forecast on first visit:** Finish the location prompt or search for a city.
 - **GPS fails:** Allow location and use HTTPS or localhost.
 - **No sound:** Open **Options** and turn **Weather Audio** on.
-- **Version check:** The header and footer both show `v6.0.0`.
+- **Version check:** Options and the footer both show `v6.1.0`.

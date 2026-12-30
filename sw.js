@@ -1,5 +1,5 @@
 /* PawCast Service Worker — Network-First Shell with Offline Cache Fallback; Weather APIs Network-Only */
-const CACHE_NAME = 'pawcast-shell-v11';
+const CACHE_NAME = 'pawcast-shell-v13';
 const SHELL_ASSETS = [
   './',
   './weather.html',
@@ -14,7 +14,6 @@ const SHELL_ASSETS = [
   './field_station_day.webp',
   './field_station_night.webp',
   './assets/charlie/charlie-happy.webp',
-  './assets/charlie/charlie-caution.webp',
   './assets/charlie/charlie-heat.webp',
   './assets/charlie/charlie-rain.webp',
   './assets/charlie/charlie-sniff.webp'

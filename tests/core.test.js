@@ -314,7 +314,7 @@ test('buildWalkBriefText: formats crisp shareable brief with pack verdicts', () 
     'NOW',
     'imperial'
   );
-  assert.ok(txt.includes('PawCast (v6.0.0) — New York'));
+  assert.ok(txt.includes('PawCast (v6.1.0) — New York'));
   assert.ok(txt.includes('Pack Check: Max (Good) · Bella (Coat Advised)'));
   assert.ok(txt.includes('Best Window: NOW'));
 });
@@ -358,6 +358,39 @@ test('evaluateWalkDurationOutlook: flags sunset crossing, rising rain & hot asph
   const hot60 = api.evaluateWalkDurationOutlook(60, baseCur, hotHourly, null, pet, new Date('2026-12-20T12:00:00'));
   assert.equal(hot60.level, 'red');
   assert.ok(hot60.text.includes('burn risk'));
+});
+
+test('Charlie state uses heat art only for heat and hides art for other caution', () => {
+  const petCur = { pop: 0, weatherCode: 0 };
+  assert.equal(api.charlieStateFor({ tempF: 70, pawStatus: 'green', heatStatus: 'green', surfaces: { asphaltF: 78 } }, petCur, null), 'happy');
+  assert.equal(api.charlieStateFor({ tempF: 92, pawStatus: 'yellow', heatStatus: 'green', surfaces: { asphaltF: 112 } }, petCur, null), 'heat');
+  assert.equal(api.charlieStateFor({ tempF: 40, pawStatus: 'yellow', heatStatus: 'green', surfaces: { asphaltF: 42 } }, petCur, null), null);
+  assert.equal(api.charlieStateFor({ tempF: 60, pawStatus: 'green', heatStatus: 'green', surfaces: { asphaltF: 64 } }, { pop: 70, weatherCode: 61 }, null), 'rain');
+});
+
+test('walk indicator names the cause and the action without changing thresholds', () => {
+  const pet = { name: 'Max' };
+  const base = { tempF: 72, pawStatus: 'green', heatStatus: 'green', surfaces: { asphaltF: 78 } };
+  assert.equal(
+    api.formatWalkIndicator(pet, { ...base, tempF: 97, pawStatus: 'red', heatStatus: 'red', surfaces: { asphaltF: 156 } }, { profile: { hasLiveAqi: true, usAqi: 32 } }, { weatherCode: 0, pop: 0 }),
+    'Too hot to walk Max · Pavement ~156°F (est.). Use grass or shade.'
+  );
+  const heatOnly = api.formatWalkIndicator(pet, { tempF: 92, pawStatus: 'green', heatStatus: 'red', surfaces: { asphaltF: 98 } }, { profile: { hasLiveAqi: true, usAqi: 32 } }, { weatherCode: 0, pop: 0 });
+  assert.match(heatOnly, /Too hot for Max/);
+  assert.match(heatOnly, /Air 92°F/);
+  assert.doesNotMatch(heatOnly, /Pavement/);
+  const cold = api.formatWalkIndicator(pet, { tempF: 15, pawStatus: 'red', heatStatus: 'yellow', surfaces: { asphaltF: 18 } }, { profile: { hasLiveAqi: true, usAqi: 32 } }, { weatherCode: 0, pop: 0 });
+  assert.match(cold, /Too cold to walk Max/);
+  assert.match(cold, /booties/);
+  assert.doesNotMatch(cold, /Too hot/);
+  const storm = api.formatWalkIndicator(pet, base, { profile: { hasLiveAqi: true, usAqi: 32 } }, { weatherCode: 95, pop: 40 });
+  assert.match(storm, /Storm nearby/);
+  assert.match(storm, /inside/);
+  const air = api.formatWalkIndicator(pet, base, { profile: { hasLiveAqi: true, usAqi: 120 } }, { weatherCode: 0, pop: 0 });
+  assert.match(air, /Air is unhealthy for Max/);
+  assert.match(air, /AQI 120/);
+  assert.doesNotMatch(air, /Pavement/);
+  assert.equal(api.formatWalkIndicator(null, null, null, null), 'No data · Walk conditions unavailable');
 });
 
 test('v6 helpers: rain countdown, paw dial, and gear stay honest with missing data', () => {

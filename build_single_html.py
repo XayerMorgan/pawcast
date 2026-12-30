@@ -90,7 +90,6 @@ def optimize_assets() -> dict[str, bytes]:
 
     for sprite in (
         "charlie-happy.webp",
-        "charlie-caution.webp",
         "charlie-heat.webp",
         "charlie-rain.webp",
         "charlie-sniff.webp",
@@ -139,7 +138,6 @@ def build() -> Path:
     html = html.replace('src="logo-96.webp"', f'src="{logo_uri}"')
     for sprite in (
         "charlie-happy.webp",
-        "charlie-caution.webp",
         "charlie-heat.webp",
         "charlie-rain.webp",
         "charlie-sniff.webp",
