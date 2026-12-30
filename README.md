@@ -1,127 +1,181 @@
-# PawCast — Local Weather, Live Radar, Air Quality & Dog Walk Field Station
+# PawCast — Professor Charlie’s Dog-Walk Weather Desk
 
 ![PawCast Logo](logo-96.webp)
 
-**PawCast** (`v6.0.0`) is a zero-build, client-side meteorological field station hosted by Professor Charlie. It combines live Doppler radar, EPA air quality and aeroallergen estimates, NOAA NWS alerts, local aviation D-ATIS/METAR, and a canine walk/pavement safety desk. The v6 redesign keeps the Open-Meteo, NOAA, CAMS, RainViewer, and Netlify ATIS data engine, and puts asphalt-versus-lawn surface temperature, the 7-second paw test, walk plan, and pack traits on the main stage.
+**PawCast** (`v6.0.0`) is a zero-build weather and dog-walk app hosted by Professor Charlie. It keeps the existing Open-Meteo, NOAA, CAMS, RainViewer, and Netlify ATIS data engine, and puts the walk decision on the main stage: asphalt versus lawn, the 7-second paw test, a 15/30/60-minute Walk Plan, and pack-specific gear advice.
+
+Live site: [https://pawcast-xm.netlify.app/](https://pawcast-xm.netlify.app/). That Netlify site is **not** linked to this GitHub repository, so merging a pull request does **not** publish. A manual deploy is required. See [Deployment](#deployment).
 
 ---
 
-## Key Capabilities
+## What v6 actually shows
 
-- **Professor Charlie host** — A white fluffy dog professor appears on Overview, Pack, Air & Pollen, and Radar & ATIS, with happy, caution, heat, rain, and sniff states. Labels and numbers stay in HTML.
-- **Walk & Pavement Atlas** — Asphalt versus lawn surface estimates, a 7-second paw-test dial, 15/30/60-minute Walk Plan, and a 24-hour walk-safety timeline with words on every hour.
-- **Pack Profile & Walk Gear Deck** — Dog cards show size, coat, snout, age, and allergy traits, and those traits change gear advice such as booties, shade, or a paw-wipe kit.
-- **Current Weather Hero & Atmospheric Summary** — Live temperature, daily high/low, sky condition, geographic coordinates, dynamic day/night illustrated backdrops, feels-like temperature, humidity & dew point, wind & gusts, sunrise/sunset times, and a one-click real-time allergy/AQI status bar.
-- **Thermodynamic Pavement & Dog Walk Check** — Estimates sun-baked asphalt and lawn surface temperatures from ambient air temperature, UV solar irradiance, day/night state, and wind cooling, flagging freeze/road-salt hazards (`< 32°F`), warm blacktop (`≥ 105°F`), and paw-burn danger (`≥ 125°F`).
-- **Instant Walk Verdict, Multi-Dog Pack Check & 1-Click Copy Brief** — One-glance walkability banner with live air/pavement readouts, 1-click **Best Window** jump, a side-by-side **Pack Check** strip showing every saved dog's status (`Good`, `Coat Advised`, `Frosty`, `Warm`, `Pollen Watch`, `Alert`) with 1-click profile switching, and a **📋 Copy Brief** button to share a structured walk/weather brief via clipboard.
-- **Official NOAA NWS Active Alerts Ticker** — Automatically queries `api.weather.gov/alerts/active` for US locations, surfacing an expandable severe-weather warning/advisory banner above the Walk Verdict whenever official advisories are active (and staying completely hidden when clear).
-- **Interactive Walk Duration What-If Check (`15m / 30m / 60m`)** — Tactile 3-position rocker inside the Dog Walk & Pavement Check card that checks whether a planned walk will cross sunset, hit rising rain (`≥45%`), or cross hot-asphalt / freezing thresholds mid-walk.
-- **Braun Solar Daylight & Golden-Hour Arc** — Live semicircular daylight horizon gauge inside Today's Weather Summary showing sunrise, sunset, Golden Hour cooling window, and remaining daylight.
-- **Local Aviation Meteorology (FAA D-ATIS, NOAA METAR, VHF Audio & LiveATC)** — Serverless Netlify Function (`netlify/functions/atis.mjs`) + local NOAA NWS fallback providing live FAA Digital ATIS broadcasts, global ICAO METARs, a 4-cell plain-English decoder (`Wind`, `Visibility`, `Sky / Ceiling`, `Altimeter`), FAA Flight Category (`VFR`/`MVFR`/`IFR`/`LIFR`), nearby airport switcher, synthesized Web Speech **VHF Radio Readout**, and 1-click **LiveATC** links.
-- **Multi-Dog Pack Roster & Personalized Thresholds** — Maintain multiple dog profiles (size, coat type, brachycephalic/flat-faced snout, pollen sensitivity, and age group) with instant switching, automatic `localStorage` persistence, undoable deletion, and JSON/standalone HTML backup export.
-- **Rolling 7-Day Weather, Pollen & Walk Almanac** — Guaranteed 7-day daily outlook displaying high/low temperatures, rain probability, peak wind (`mph`/`km/h`), daily dominant allergen/pollen tier, and personalized walk status badges, paired with a **Best Walk Hours Today** recommendation strip.
-- **Live-Scrubbable 24-Hour Horizon SVG Chart** — Custom cubic-Bézier temperature curve with precipitation probability bars and an O(1) hover/drag/keyboard (`←`/`→`) waveform reticle that updates air, feels-like, pavement, rain, wind, and UV telemetry in real time.
-- **Offline Resilience & Race-Safe Fetching** — Network-First Service Worker (`sw.js`), `AbortController` + request-sequence guards against out-of-order responses, and a 6-hour `localStorage` last-known weather cache with timestamped offline fallback.
-- **Keyboard Shortcuts** — `/` focuses city search, `R` refreshes live telemetry, `U` toggles `°F / mph` ↔ `°C / km/h`, and `←`/`→` scrubs the 24-hour chart.
-- **Live Doppler Precipitation Radar** — Interactive Leaflet map on Esri World Dark Gray cartography overlaying RainViewer past and nowcast radar frames (zoom levels 3–7) with animated playback and frame timestamps.
-- **4-Channel Pollen Spectrum, EPA AQI & Field Manual** — Tracks Grass, Tree, Ragweed/Weed, and Fungal Mold indices (`0–10` scale) alongside US EPA AQI, `PM2.5`, `PM10`, and ground-level Ozone (`O₃`), complete with hover popovers and an expandable, filterable 8-card **Allergen Guide**.
-- **Procedural Web Audio Soundscape** — Zero external audio assets; synthesizes real-time rain, wind-speed-modulated breeze, daytime songbirds, evening crickets, radar sonar pings, and tactile hardware switch clicks via the browser Web Audio API.
-- **Dual Forecast Engines & Timestamp Auto-Polling** — Switch between **Open-Meteo Global Forecast** and **NOAA National Weather Service (US)** (automatically enriched to a full 7-day almanac), backed by a drift-proof countdown timer (`5`, `10`, `15`, or `30` minutes) that recovers cleanly when background tabs regain focus.
+- **Professor Charlie** hosts Overview, Pack, Air & Pollen, and Radar & ATIS. His speech and every number stay in HTML.
+- **First-run location prompt.** A new browser is asked to use location or search for a city. PawCast does not silently open on New York.
+- **Overview centerpiece.** Asphalt vs lawn estimates, a 7-second paw-test dial, **15 min / 30 min / 60 min** Walk Plan, and a 24-hour walk-safety timeline labeled Safe, Caution, or Alert.
+- **Pack Profile & Walk Gear Deck.** The **Pack** tab shows each dog’s size, coat, snout, age, and allergy traits, and those traits change gear advice.
+- **Air & Pollen sniff lab.** AQI gauges, four pollen/mold jars, and paw-care cards.
+- **Radar & ATIS.** RainViewer radar, a rain countdown, and the airport ATIS/METAR panel on the same tab.
+- **Offline shell.** The service worker caches the app, logo, and Charlie sprites. Recent city readings stay available for 6 hours with a timestamped cached-reading notice.
+
+Jump tabs: **Overview**, **7-Day**, **24-Hour**, **Pack**, **Air & Pollen**, **Radar & ATIS**, **Details**.
+
+## Screenshots
+
+Overview at 1440px:
+
+![PawCast v6 Overview at 1440px](docs/screenshots/overview-1440.jpg)
+
+Pack at 1440px:
+
+![PawCast v6 Pack deck at 1440px](docs/screenshots/pack-1440.jpg)
+
+Air & Pollen at 1440px:
+
+![PawCast v6 Air and Pollen sniff lab at 1440px](docs/screenshots/air-pollen-1440.jpg)
+
+Radar & ATIS at 1440px:
+
+![PawCast v6 Radar and ATIS at 1440px](docs/screenshots/radar-atis-1440.jpg)
+
+Overview at 390px:
+
+![PawCast v6 Overview at 390px](docs/screenshots/overview-390.jpg)
 
 ---
 
-## Quick Start
+## Quick start
 
-PawCast is a pure HTML5, CSS3, and vanilla ES6+ JavaScript web application with **no build step, bundler, or API keys required**.
-
-### Option 1: Local Static Server (Recommended)
-
-Serving over `http://localhost` ensures smooth geolocation permissions and external API requests:
+PawCast is HTML, CSS, and vanilla JavaScript. No API keys are required.
 
 ```bash
-# Clone the repository
 git clone https://github.com/XayerMorgan/pawcast.git
 cd pawcast
-
-# Start any static file server (Python 3 example)
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000/weather.html` in any modern browser.
+Open `http://localhost:8000/weather.html`. The site root `/` is rewritten to that file on Netlify.
 
-### Option 2: Portable Single-File HTML (`pawcast.html`)
+### Build the portable file and run tests
 
-Open `pawcast.html` directly in Chrome, Firefox, Safari, or Edge (`file://`) — all CSS, JS, and optimized WebP imagery are inlined into a single portable file. Rebuild it after edits and run the zero-dependency test suite with:
+`weather.html` is the source page, not a generated file. `pawcast.html` is the generated single-file bundle.
 
 ```bash
-python build_single_html.py
+python3 build_single_html.py
 node tests/core.test.js
 ```
 
----
-
-## Documentation & Help Files
-
-- **[User Guide & Field Manual (`HELP.md`)](HELP.md)** — Complete instructions for searching locations, configuring options, calibrating multi-dog profiles, interpreting pavement thermal scales, operating the Doppler radar, and reading pollen/AQI metrics.
-- **[Project Facts & Technical Reference (`docs/PROJECT_FACTS.md`)](docs/PROJECT_FACTS.md)** — Detailed architecture breakdown, thermodynamic & aeroallergen formulas, safety thresholds, external API endpoints, `localStorage` schema, and design system tokens.
+Open `pawcast.html` directly if you need a portable copy. Rebuild it after editing `weather.html`, `styles.css`, `app.js`, or the Charlie sprites.
 
 ---
 
-## Data Sources & Technology Stack
+## Data sources
 
-All live telemetry is fetched directly in the browser from free, keyless public APIs:
-
-| Domain | Provider / Technology | Usage |
+| Domain | Source | Used for |
 | :--- | :--- | :--- |
-| **Global Weather** | [Open-Meteo Forecast API](https://open-meteo.com/) | Current observations, 24-hour horizon, solar/UV data, and 7-day daily forecast |
-| **US Official Weather** | [NOAA National Weather Service API](https://www.weather.gov/documentation/services-web-api) | US point & hourly forecasts (`api.weather.gov`) plus direct `Weather.gov` dispatch links |
-| **Air Quality & Pollen** | [Open-Meteo Air Quality API (CAMS)](https://open-meteo.com/en/docs/air-quality-api) | US EPA AQI, `PM2.5`, `PM10`, Ozone (`O₃`), and multi-species pollen hourly forecasts |
-| **Geocoding** | [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) | Global city and postal-code search autocomplete |
-| **Live Doppler Radar** | [RainViewer Weather Maps API](https://www.rainviewer.com/api.html) | Past & nowcast precipitation radar tiles (Zoom 3–7) |
-| **Base Map Tiles** | [Leaflet 1.9.4](https://leafletjs.com/) + Esri ArcGIS | `World_Dark_Gray_Base` & `World_Dark_Gray_Reference` map layers |
-| **Typography & Audio** | Google Fonts + Web Audio API | `Fraunces`, `Plus Jakarta Sans`, `JetBrains Mono`, and procedural Web Audio synthesis |
+| Weather | [Open-Meteo](https://open-meteo.com/) | Current conditions, 24-hour horizon, UV, 7-day forecast |
+| US forecasts and alerts | [NOAA National Weather Service](https://www.weather.gov/documentation/services-web-api) | Optional US hourly forecast and active alerts |
+| Air quality and pollen | [Open-Meteo CAMS air quality](https://open-meteo.com/en/docs/air-quality-api) | US EPA AQI, PM2.5, PM10, ozone, pollen |
+| Geocoding | Open-Meteo Geocoding | City and ZIP search |
+| Radar | [RainViewer](https://www.rainviewer.com/api.html) | Past and nowcast precipitation tiles |
+| Maps | Leaflet 1.9.4 + Esri | Dark radar basemap |
+| Airport weather | `netlify/functions/atis.mjs` | FAA D-ATIS and NOAA METAR, with a browser NOAA fallback |
+
+**CAMS** is the Copernicus Atmosphere Monitoring Service. **AQI** is the US EPA Air Quality Index. **ATIS** is Automatic Terminal Information Service. **UV** is the ultraviolet index.
 
 ---
 
-## Repository Layout
+## Deployment
+
+`pawcast-xm` is not connected to this repo. After review, publish manually. Do not assume a merge updates [https://pawcast-xm.netlify.app/](https://pawcast-xm.netlify.app/).
+
+`netlify.toml` builds a clean publish folder so `docs/`, tests, and markdown stay out of the live site:
+
+```toml
+[build]
+  command = "python3 scripts/prepare_site.py"
+  publish = "site"
+
+[functions]
+  directory = "netlify/functions"
+```
+
+| What | Path |
+| :--- | :--- |
+| **Publish directory** | `site/` |
+| **Functions directory** | `netlify/functions` |
+| **Root page** | `/` rewrites to `/weather.html` |
+| **Service worker** | `/sw.js` |
+| **Manifest** | `/manifest.webmanifest` |
+| **ATIS function** | `netlify/functions/atis.mjs` → `/.netlify/functions/atis` |
+
+Before a manual deploy, run:
+
+```bash
+python3 build_single_html.py
+python3 scripts/prepare_site.py
+```
+
+`site/` then contains the runtime files only:
+
+- `weather.html`, `styles.css`, `app.js`, `sw.js`, `manifest.webmanifest`, `pawcast.html`
+- `logo-96.webp`, `favicon-32.png`, `icon-180.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`
+- `field_station_day.webp`, `field_station_night.webp`, and the `.jpg` fallbacks
+- `assets/charlie/*.webp`
+
+Upload **`site/`** as the publish directory and **`netlify/functions/`** as the functions directory. `docs/`, `HELP.md`, `README.md`, and tests are not part of the published site. Dropping only `weather.html` will not register the service worker, manifest, or ATIS function.
+
+`netlify.toml` also sets `Content-Type: application/manifest+json` for `/*.webmanifest` and `Cache-Control: no-cache` for `/sw.js`.
+
+---
+
+## Repository layout
 
 ```text
 pawcast/
-├── weather.html             # Application markup, ARIA landmarks, modals & allergen reference drawer
-├── styles.css               # Braun/NOAA industrial design system, themes & responsive grid
-├── app.js                   # Telemetry fetchers, safety/pollen models, SVG scrubber, radar & Web Audio
-├── sw.js                    # Network-First Service Worker with offline shell fallback
-├── pawcast.html             # Self-contained portable single-file HTML bundle
-├── build_single_html.py     # Idempotent single-file bundler & asset optimizer
-├── tests/
-│   └── core.test.js         # Zero-dependency Node.js unit & bundle integrity test suite
-├── pawcast_logo.png         # Source emblem used to build PWA icons
-├── logo-96.webp             # 96×96 header mark (precached for offline)
-├── assets/charlie/          # Transparent Professor Charlie WebP sprites
-├── field_station_day.webp   # Hero weather card daytime backdrop (with .jpg fallback)
-├── field_station_night.webp # Hero weather card nighttime backdrop (with .jpg fallback)
-├── HELP.md                  # End-user help guide, controls walkthrough & FAQ
+├── weather.html             # Source application page
+├── styles.css               # Design system and v6 layout
+├── app.js                   # Data engine, walk models, radar, ATIS, Charlie desk
+├── sw.js                    # Network-first service worker
+├── pawcast.html             # Generated single-file bundle
+├── build_single_html.py     # Bundle builder
+├── tests/core.test.js       # Unit and bundle tests
+├── netlify.toml             # Builds site/, functions dir, root rewrite, headers
+├── netlify/functions/atis.mjs
+├── scripts/prepare_site.py  # Copies runtime files into site/
+├── logo-96.webp
+├── assets/charlie/          # Transparent Charlie sprites
+├── HELP.md
 └── docs/
-    └── PROJECT_FACTS.md     # Technical specification, algorithms, APIs & state schema
+    ├── PROJECT_FACTS.md
+    └── screenshots/         # v6 README screenshots; not published
 ```
 
 ---
 
 ## Professor Charlie sprite drop-in
 
-The live sprites are transparent WebP files. To replace them with Freepik LoRA art (`@professorcharlie`), keep these filenames and approximate sizes:
+Replace these transparent WebP files with Freepik LoRA art (`@professorcharlie`). Keep the filenames. Do not bake labels or numbers into the art.
 
-| File | State | Size |
+| File | State | Current size |
 | :--- | :--- | :--- |
-| `assets/charlie/charlie-happy.webp` | Golden walk / all clear | ~280×420, under 40 KB |
-| `assets/charlie/charlie-caution.webp` | Warm pavement or mixed caution | ~280×420, under 40 KB |
-| `assets/charlie/charlie-heat.webp` | Asphalt at or above 105°F, or heat alert | ~280×420, under 40 KB |
-| `assets/charlie/charlie-rain.webp` | Rain likely, radar, or ATIS desk | ~280×420, under 40 KB |
-| `assets/charlie/charlie-sniff.webp` | Elevated pollen or mold | ~280×420, under 40 KB |
+| `assets/charlie/charlie-happy.webp` | All clear / golden walk | 224×420, 19 KB |
+| `assets/charlie/charlie-caution.webp` | Warm pavement or mixed caution | 280×404, 20 KB |
+| `assets/charlie/charlie-heat.webp` | Asphalt at or above 105°F, or heat alert | 260×420, 24 KB |
+| `assets/charlie/charlie-rain.webp` | Rain, radar, or ATIS desk | 267×420, 22 KB |
+| `assets/charlie/charlie-sniff.webp` | Elevated pollen or mold | 264×420, 25 KB |
 
-Keep the background transparent. Do not bake labels, temperatures, or button text into the art. After replacing files, run `python build_single_html.py` so `pawcast.html` picks up the new sprites.
+Aim for about 280×420 and under 40 KB each. After replacing files, run `python3 build_single_html.py`.
 
-## Privacy & Disclaimer
+---
 
-- **Local-First Privacy:** Saved cities, active preferences, and dog profiles are stored strictly in your browser's `localStorage`. No accounts, analytics trackers, or third-party cookies are used.
-- **Informational Use Only:** Pavement temperatures, heat comfort ratings, pollen indices, and canine care notes are mathematical estimates intended for general outdoor planning and are **not** veterinary or medical advice. Always test sun-exposed pavement directly (the 7-second bare-hand rule) and consult a licensed veterinarian or physician for health decisions.
+## Documentation
+
+- **[HELP.md](HELP.md)** — Screen-by-screen guide using the v6 labels.
+- **[docs/PROJECT_FACTS.md](docs/PROJECT_FACTS.md)** — Architecture, formulas, APIs, and storage.
+
+---
+
+## Privacy and disclaimer
+
+Saved cities, preferences, and dog profiles stay in `localStorage`. Pavement, pollen, and walk notes are estimates, not veterinary advice. Always do the 7-second hand test on sunlit pavement.

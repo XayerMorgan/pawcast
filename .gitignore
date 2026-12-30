@@ -3,3 +3,5 @@
 Thumbs.db
 *.log
 .netlify
+site/
+logo-96.png

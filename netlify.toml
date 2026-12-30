@@ -1,5 +1,9 @@
 [build]
-  publish = "."
+  command = "python3 scripts/prepare_site.py"
+  publish = "site"
+
+[functions]
+  directory = "netlify/functions"
 
 [[redirects]]
   from = "/"
