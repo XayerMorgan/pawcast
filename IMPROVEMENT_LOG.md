@@ -1,5 +1,11 @@
 # PawCast — Recursive Self-Improvement Log
 
+## v6.1.1 — Official alerts override walk advice (2026-12-30)
+
+- Made active NWS alerts override the walk indicator, walk plan, best time, quick-walk card, paw badge, pack cards, copied brief, hourly labels, and Charlie's happy pose.
+- Treated a failed or malformed alerts response as unavailable, not as all clear. Locations outside the US say official alerts are not covered.
+- Kept temperature thresholds and safety math unchanged.
+
 ## v6.1.0 — Weather first (2026-12-30)
 
 - Reordered Overview so current conditions, hourly, and 7-day forecast come before one walk indicator.

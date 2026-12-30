@@ -314,7 +314,7 @@ test('buildWalkBriefText: formats crisp shareable brief with pack verdicts', () 
     'NOW',
     'imperial'
   );
-  assert.ok(txt.includes('PawCast (v6.1.0) — New York'));
+  assert.ok(txt.includes('PawCast (v6.1.1) — New York'));
   assert.ok(txt.includes('Pack Check: Max (Good) · Bella (Coat Advised)'));
   assert.ok(txt.includes('Best Window: NOW'));
 });
@@ -366,6 +366,56 @@ test('Charlie state uses heat art only for heat and hides art for other caution'
   assert.equal(api.charlieStateFor({ tempF: 92, pawStatus: 'yellow', heatStatus: 'green', surfaces: { asphaltF: 112 } }, petCur, null), 'heat');
   assert.equal(api.charlieStateFor({ tempF: 40, pawStatus: 'yellow', heatStatus: 'green', surfaces: { asphaltF: 42 } }, petCur, null), null);
   assert.equal(api.charlieStateFor({ tempF: 60, pawStatus: 'green', heatStatus: 'green', surfaces: { asphaltF: 64 } }, { pop: 70, weatherCode: 61 }, null), 'rain');
+});
+
+test('official alerts override walk wording, including order, expiry, and missing feeds', () => {
+  const pet = { name: 'Max' };
+  const now = Date.parse('2026-12-30T18:00:00Z');
+  const tornado = { event: 'Tornado Warning', severity: 'Severe', rank: 3, onset: '2026-12-30T17:00:00Z', expires: '2026-12-30T19:00:00Z' };
+  const heat = { event: 'Excessive Heat Warning', severity: 'Severe', rank: 3, onset: '2026-12-30T17:30:00Z', expires: '2026-12-30T22:00:00Z' };
+  const wind = { event: 'Wind Advisory', severity: 'Moderate', rank: 2, onset: '2026-12-30T17:00:00Z', expires: '2026-12-30T21:00:00Z' };
+  const frost = { event: 'Frost Advisory', severity: 'Minor', rank: 1, onset: '2026-12-30T17:00:00Z', expires: '2026-12-30T20:00:00Z' };
+  const later = { event: 'Tornado Watch', severity: 'Severe', rank: 3, onset: '2026-12-30T20:00:00Z', expires: '2026-12-31T02:00:00Z' };
+
+  const severe = api.getAlertWalkOverride(pet, now, { state: 'ready', alerts: [tornado] });
+  assert.equal(severe.headline, 'Tornado Warning · Keep Max inside');
+  assert.equal(severe.blocksGood, true);
+  assert.equal(severe.charlie, null);
+
+  const heatMsg = api.getAlertWalkOverride(pet, now, { state: 'ready', alerts: [heat] });
+  assert.match(heatMsg.headline, /Excessive Heat Warning/);
+  assert.match(heatMsg.headline, /shade/);
+
+  const multi = api.getAlertWalkOverride(pet, now, { state: 'ready', alerts: [frost, wind, tornado] });
+  assert.match(multi.headline, /Tornado Warning/);
+
+  const moderate = api.getAlertWalkOverride(pet, now, { state: 'ready', alerts: [wind] });
+  assert.match(moderate.headline, /Wind Advisory/);
+  assert.doesNotMatch(moderate.headline, /Good to walk/);
+
+  const minor = api.getAlertWalkOverride(pet, now, { state: 'ready', alerts: [frost] });
+  assert.match(minor.headline, /Frost Advisory/);
+  assert.doesNotMatch(minor.headline, /Good to walk/);
+
+  const future = api.getAlertWalkOverride(pet, now, { state: 'ready', alerts: [later] });
+  assert.match(future.headline, /starts at/);
+  assert.match(future.headline, /Not in effect yet/);
+  assert.doesNotMatch(future.headline, /Keep Max inside/);
+
+  const expired = api.getAlertWalkOverride(pet, Date.parse('2026-12-30T19:30:00Z'), { state: 'ready', alerts: [tornado] });
+  assert.equal(expired, null);
+
+  assert.equal(api.getAlertWalkOverride(pet, now, { state: 'loading', alerts: [] }).headline, 'Checking official alerts…');
+  assert.match(api.getAlertWalkOverride(pet, now, { state: 'unavailable', alerts: [] }).headline, /Weather alerts unavailable/);
+  const outside = api.getAlertWalkOverride(pet, now, { state: 'unsupported', alerts: [] });
+  assert.equal(outside.blocksGood, false);
+  assert.match(outside.note, /not covered/);
+
+  const mild = { tempF: 55, pawStatus: 'green', heatStatus: 'green', surfaces: { asphaltF: 55 } };
+  assert.equal(
+    api.formatWalkIndicator(pet, mild, { profile: { hasLiveAqi: true, usAqi: 30 } }, { weatherCode: 0, pop: 0 }),
+    'Good to walk Max · Pavement ~55°F (est.)'
+  );
 });
 
 test('walk indicator names the cause and the action without changing thresholds', () => {

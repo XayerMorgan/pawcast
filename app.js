@@ -3104,8 +3104,14 @@
     // Card 2: Dog Walk & Pavement Check
     el.boxPawSafety.className = `instrument-gauge status-${safety.pawStatus}`;
     if (el.pawStatusPill) {
-      el.pawStatusPill.className = 'status-pill';
-      el.pawStatusPill.textContent = safety.pawPill;
+      const alertOverride = getAlertWalkOverride(pet);
+      if (alertOverride && alertOverride.blocksGood) {
+        el.pawStatusPill.className = `status-pill status-${alertOverride.level === 'red' ? 'red' : 'yellow'}`;
+        el.pawStatusPill.textContent = alertOverride.level === 'red' ? 'ALERT' : 'CHECK ALERT';
+      } else {
+        el.pawStatusPill.className = 'status-pill';
+        el.pawStatusPill.textContent = safety.pawPill;
+      }
     }
     if (el.pawStatusTitle) el.pawStatusTitle.textContent = safety.pawTitle;
     if (el.pawSafetyDesc) el.pawSafetyDesc.textContent = '7-second test: if the pavement is too hot for your hand, it is too hot for paws.';
@@ -3222,16 +3228,19 @@
 
   function renderQuickVerdictStrip(cur, safety, pet, bestWindowLabel, allergyResult = null) {
     if (!el.quickVerdictStrip) return;
-    const worst = statusRank(safety.pawStatus) >= statusRank(safety.heatStatus)
-      ? safety.pawStatus
-      : safety.heatStatus;
+    const override = getAlertWalkOverride(pet);
+    const worst = override && override.level === 'red' ? 'red'
+      : override && override.blocksGood ? 'yellow'
+      : (statusRank(safety.pawStatus) >= statusRank(safety.heatStatus) ? safety.pawStatus : safety.heatStatus);
     el.quickVerdictStrip.className = `quick-verdict-strip status-${worst}`;
 
     if (el.verdictKicker) {
       el.verdictKicker.textContent = `RIGHT NOW FOR ${pet.name.toUpperCase()} · ${getLocationDisplayName(appState.location).toUpperCase()}`;
     }
     if (el.verdictHeadline) {
-      el.verdictHeadline.textContent = formatWalkIndicator(pet, safety, allergyResult, cur);
+      const headline = formatWalkIndicator(pet, safety, allergyResult, cur);
+      el.verdictHeadline.textContent = headline;
+      announceWalkStatus(headline);
     }
     if (el.verdictPillAir) {
       el.verdictPillAir.textContent = `Air ${fmtTempC(cur.tempC, true)}`;
@@ -3328,9 +3337,29 @@
     };
   }
 
+  function hourCoveredByAlert(hourDate) {
+    const feed = appState._alertFeed;
+    if (!feed || feed.state !== 'ready' || !hourDate) return false;
+    const hourMs = hourDate instanceof Date ? hourDate.getTime() : new Date(hourDate).getTime();
+    if (Number.isNaN(hourMs)) return false;
+    return feed.alerts.some((alert) => {
+      const start = alert.onset ? new Date(alert.onset).getTime() : hourMs;
+      const endStamp = alert.ends || alert.expires;
+      const end = endStamp ? new Date(endStamp).getTime() : hourMs + 3600000;
+      if (Number.isNaN(start) || Number.isNaN(end)) return alertIsInEffect(alert, hourMs);
+      return hourMs < end && (hourMs + 3600000) > start;
+    });
+  }
+
   function renderWalkDurationOutlook(cur, hourly, sunsetIso, pet) {
     if (!el.walkDurationVerdict) return;
     const mins = appState.walkDurationMins || 30;
+    const override = getAlertWalkOverride(pet);
+    if (override && override.blocksGood) {
+      el.walkDurationVerdict.textContent = override.headline;
+      el.walkDurationVerdict.className = `walk-dur-verdict level-${override.level === 'red' ? 'red' : 'yellow'}`;
+      return;
+    }
     const res = evaluateWalkDurationOutlook(mins, cur, hourly, sunsetIso, pet);
     el.walkDurationVerdict.textContent = res.text;
     el.walkDurationVerdict.className = `walk-dur-verdict level-${res.level}`;
@@ -3931,8 +3960,13 @@
       const cond = getWeatherConditionInfo(h.weatherCode, h.isDay);
       const saf = calculateDualSafetyIndex(h.tempC, h.humidity, h.windKmh, h.isDay, h.uv);
       const timeStr = idx === 0 ? 'NOW' : h.time.toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
-      const overallStatus = saf.pawStatus === 'red' || saf.heatStatus === 'red' ? 'red' :
+      let overallStatus = saf.pawStatus === 'red' || saf.heatStatus === 'red' ? 'red' :
                             saf.pawStatus === 'yellow' || saf.heatStatus === 'yellow' ? 'yellow' : 'green';
+      if (hourCoveredByAlert(h.time) && overallStatus === 'green') overallStatus = 'yellow';
+      const alertOverride = getAlertWalkOverride(getActiveDog());
+      if (alertOverride && alertOverride.blocksGood && hourCoveredByAlert(h.time)) {
+        overallStatus = alertOverride.level === 'red' ? 'red' : 'yellow';
+      }
       const statusLabel = overallStatus === 'green' ? 'Safe' : overallStatus === 'yellow' ? 'Caution' : 'Alert';
       const isSelected = idx === appState.selectedHourIdx;
 
@@ -4055,6 +4089,11 @@
   }
 
   function renderWalkWindows(hourly) {
+    const override = getAlertWalkOverride(getActiveDog());
+    if (override && override.blocksGood) {
+      if (el.walkWindowsGrid) el.walkWindowsGrid.innerHTML = '';
+      return 'Wait';
+    }
     const isImp = appState.units === 'imperial';
     el.walkWindowsGrid.innerHTML = '';
     const windows = [];
@@ -4976,7 +5015,7 @@
     window.speechSynthesis.speak(utter);
   }
 
-  const PAWCAST_VERSION = 'v6.1.0';
+  const PAWCAST_VERSION = 'v6.1.1';
 
   // ==========================================================================
   // OFFICIAL NOAA NWS ACTIVE WEATHER ALERTS TICKER (Pass 10 Lateral Leap)
@@ -5006,6 +5045,8 @@
         headline: p.headline || p.event,
         description: (p.description || '').trim(),
         instruction: (p.instruction || '').trim(),
+        onset: p.onset || p.effective || null,
+        ends: p.ends || null,
         expires: p.expires || null
       });
     }
@@ -5014,20 +5055,141 @@
     return out;
   }
 
-  async function loadNwsActiveAlerts(loc) {
-    if (!el.nwsAlertsBanner || !loc) return;
-    const isLikelyUS = loc.lat >= 18 && loc.lat <= 72 && loc.lon >= -170 && loc.lon <= -65;
-    if (!isLikelyUS) {
-      renderNwsAlerts([]);
-      return;
-    }
+  function alertLocationKey(loc) {
+    if (!loc || typeof loc.lat !== 'number' || typeof loc.lon !== 'number') return '';
+    return `${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`;
+  }
 
+  function isLikelyUsLocation(loc) {
+    return !!(loc && loc.lat >= 18 && loc.lat <= 72 && loc.lon >= -170 && loc.lon <= -65);
+  }
+
+  function setAlertFeed(state, alerts, loc) {
+    appState._alertFeed = {
+      state,
+      alerts: Array.isArray(alerts) ? alerts : [],
+      locationKey: alertLocationKey(loc)
+    };
+    appState._activeNwsAlerts = appState._alertFeed.alerts;
+  }
+
+  function alertIsInEffect(alert, nowMs = Date.now()) {
+    if (!alert) return false;
+    const onset = alert.onset ? new Date(alert.onset).getTime() : NaN;
+    const end = alert.ends || alert.expires;
+    const endMs = end ? new Date(end).getTime() : NaN;
+    if (!Number.isNaN(onset) && onset > nowMs) return false;
+    if (!Number.isNaN(endMs) && endMs <= nowMs) return false;
+    return true;
+  }
+
+  function alertStartsLater(alert, nowMs = Date.now()) {
+    if (!alert || !alert.onset) return false;
+    const onset = new Date(alert.onset).getTime();
+    return !Number.isNaN(onset) && onset > nowMs;
+  }
+
+  function alertActionFor(eventName, petName) {
+    const event = String(eventName || '').toLowerCase();
+    if (/tornado|hurricane|typhoon|severe thunderstorm|extreme wind|tsunami/.test(event)) {
+      return `Keep ${petName} inside`;
+    }
+    if (/heat|hot/.test(event)) return `Keep ${petName} inside or in shade, and offer water`;
+    if (/cold|freeze|frost|wind chill|winter|ice|blizzard|snow/.test(event)) {
+      return `Keep ${petName} inside and watch for ice`;
+    }
+    if (/flood/.test(event)) return `Keep ${petName} away from flood water`;
+    return `Keep ${petName} inside until the alert ends`;
+  }
+
+  function getAlertWalkOverride(pet, nowMs = Date.now(), feed = null) {
+    feed = feed || appState._alertFeed || { state: 'ready', alerts: [] };
+    const name = pet && pet.name ? pet.name : 'your dog';
+    if (feed.state === 'loading') {
+      return { level: 'unknown', blocksGood: true, headline: 'Checking official alerts…', charlie: null };
+    }
+    if (feed.state === 'unavailable') {
+      return { level: 'unknown', blocksGood: true, headline: `Weather alerts unavailable · Do not assume it is safe to walk ${name}`, charlie: null };
+    }
+    const alerts = Array.isArray(feed.alerts) ? feed.alerts : [];
+    const current = alerts.filter((alert) => alertIsInEffect(alert, nowMs)).sort((a, b) => b.rank - a.rank);
+    const upcoming = alerts.filter((alert) => alertStartsLater(alert, nowMs)).sort((a, b) => b.rank - a.rank);
+    const top = current[0];
+    if (top) {
+      const action = alertActionFor(top.event, name);
+      if (top.rank >= 3) {
+        return { level: 'red', blocksGood: true, headline: `${top.event} · ${action}`, charlie: /heat|hot/i.test(top.event) ? 'heat' : null, alert: top };
+      }
+      if (top.rank === 2) {
+        return { level: 'yellow', blocksGood: true, headline: `${top.event} · ${action}`, charlie: null, alert: top };
+      }
+      return { level: 'yellow', blocksGood: true, headline: `${top.event} · Check conditions before walking ${name}`, charlie: null, alert: top };
+    }
+    if (upcoming[0]) {
+      const when = new Date(upcoming[0].onset).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      return {
+        level: upcoming[0].rank >= 3 ? 'yellow' : 'yellow',
+        blocksGood: true,
+        headline: `${upcoming[0].event} starts at ${when} · Not in effect yet`,
+        charlie: null,
+        alert: upcoming[0],
+        future: true
+      };
+    }
+    if (feed.state === 'unsupported') {
+      return { level: 'note', blocksGood: false, headline: '', note: 'Official alerts are not covered for this location', charlie: undefined };
+    }
+    return null;
+  }
+
+  function scheduleAlertExpiryCheck() {
+    if (appState._alertExpiryTimer) clearTimeout(appState._alertExpiryTimer);
+    const alerts = (appState._alertFeed && appState._alertFeed.alerts) || [];
+    const now = Date.now();
+    let next = Infinity;
+    alerts.forEach((alert) => {
+      [alert.onset, alert.ends, alert.expires].forEach((stamp) => {
+        const ms = stamp ? new Date(stamp).getTime() : NaN;
+        if (!Number.isNaN(ms) && ms > now && ms < next) next = ms;
+      });
+    });
+    if (!Number.isFinite(next)) return;
+    appState._alertExpiryTimer = setTimeout(() => {
+      if (appState._alertFeed && appState._alertFeed.state === 'ready') {
+        const kept = appState._alertFeed.alerts.filter((alert) => alertIsInEffect(alert) || alertStartsLater(alert));
+        setAlertFeed('ready', kept, appState.location);
+        renderNwsAlerts(kept);
+        refreshWalkDisplaysForAlerts();
+        scheduleAlertExpiryCheck();
+      }
+    }, Math.min(Math.max(250, next - now + 250), 2147483647));
+  }
+
+  function refreshWalkDisplaysForAlerts() {
+    if (appState.weather) renderAllWeatherData(appState.weather);
+  }
+
+  async function loadNwsActiveAlerts(loc) {
+    if (!loc) return;
     if (appState._alertsAbortController) {
       try { appState._alertsAbortController.abort(); } catch (_) { /* ignore */ }
     }
+    const reqId = (appState._alertsReqSeq = (appState._alertsReqSeq || 0) + 1);
+    setAlertFeed('loading', [], loc);
+    renderNwsAlerts([]);
+    refreshWalkDisplaysForAlerts();
+
+    if (!isLikelyUsLocation(loc)) {
+      if (reqId !== appState._alertsReqSeq) return;
+      setAlertFeed('unsupported', [], loc);
+      renderNwsAlerts([]);
+      refreshWalkDisplaysForAlerts();
+      return;
+    }
+
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     appState._alertsAbortController = ctrl;
-    const reqId = (appState._alertsReqSeq = (appState._alertsReqSeq || 0) + 1);
+    const timeout = setTimeout(() => { if (ctrl) ctrl.abort(); }, 8000);
 
     try {
       const url = `https://api.weather.gov/alerts/active?point=${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`;
@@ -5036,15 +5198,31 @@
       const res = await fetch(url, opts);
       if (reqId !== appState._alertsReqSeq) return;
       if (!res.ok) {
+        setAlertFeed('unavailable', [], loc);
         renderNwsAlerts([]);
+        refreshWalkDisplaysForAlerts();
         return;
       }
       const data = await res.json();
       if (reqId !== appState._alertsReqSeq) return;
-      renderNwsAlerts(parseNwsAlerts(data));
+      if (!data || !Array.isArray(data.features)) {
+        setAlertFeed('unavailable', [], loc);
+        renderNwsAlerts([]);
+        refreshWalkDisplaysForAlerts();
+        return;
+      }
+      const alerts = parseNwsAlerts(data);
+      setAlertFeed('ready', alerts, loc);
+      renderNwsAlerts(alerts);
+      refreshWalkDisplaysForAlerts();
+      scheduleAlertExpiryCheck();
     } catch (err) {
-      if (err && err.name === 'AbortError') return;
+      if (reqId !== appState._alertsReqSeq) return;
+      setAlertFeed('unavailable', [], loc);
       renderNwsAlerts([]);
+      refreshWalkDisplaysForAlerts();
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
@@ -5431,7 +5609,11 @@
     const packLine = Array.isArray(packVerdicts) && packVerdicts.length >= 2
       ? `\nPack Check: ${packVerdicts.map(v => `${v.name} (${v.tag})`).join(' · ')}`
       : '';
-    return `PawCast (${PAWCAST_VERSION}) — ${loc.name}\nAir: ${airVal} (Feels ${feelsVal}) · Pavement: ~${aspVal}\nWalk Check for ${pet.name}: ${safety.pawTitle} (${safety.pawPill})${packLine}\nBest Window: ${bestWindowLabel || 'See 24-Hr'}`;
+    const override = getAlertWalkOverride(pet);
+    const walkLine = override && override.headline
+      ? override.headline
+      : `${safety.pawTitle} (${safety.pawPill})`;
+    return `PawCast (${PAWCAST_VERSION}) — ${loc.name}\nAir: ${airVal} (Feels ${feelsVal}) · Pavement: ~${aspVal}\nWalk Check for ${pet.name}: ${walkLine}${packLine}\nBest Window: ${override && override.blocksGood ? 'Wait' : (bestWindowLabel || 'See 24-Hr')}`;
   }
 
   async function handleCopyWalkBrief() {
@@ -5557,6 +5739,8 @@
   }
 
   function charlieStateFor(safety, cur, allergyResult) {
+    const override = getAlertWalkOverride(getActiveDog());
+    if (override && override.blocksGood) return override.charlie || null;
     if (cur && (cur.pop >= 50 || (cur.weatherCode >= 51 && cur.weatherCode <= 99))) return 'rain';
     const heatIsReason = safety && (
       safety.surfaces.asphaltF >= 105 ||
@@ -5655,7 +5839,10 @@
     const active = getActiveDog();
     cards.innerHTML = appState.dogs.map((dog) => {
       const saf = cur ? calculateDualSafetyIndex(cur.tempC, cur.humidity, cur.windKmh, cur.isDay, cur.uv, dog) : null;
-      const status = saf ? saf.pawPill : 'Waiting';
+      const alertOverride = getAlertWalkOverride(dog);
+      const status = alertOverride && alertOverride.blocksGood
+        ? (alertOverride.level === 'red' ? 'Alert' : 'Caution')
+        : (saf ? saf.pawPill : 'Waiting');
       return `<button type="button" class="pack-profile-card ${dog.id === active.id ? 'is-active' : ''}" data-pack-card-id="${escapeHtml(dog.id)}" role="listitem">
         <strong>${escapeHtml(dog.name)}</strong>
         <p>${escapeHtml(status)}</p>
@@ -5711,7 +5898,10 @@
     const aspStatus = document.getElementById('atlas-asphalt-status');
     const lawnStatus = document.getElementById('atlas-lawn-status');
     if (aspStatus && safety) {
-      aspStatus.textContent = safety.surfaces.asphaltF >= 125 ? 'Burn risk' : safety.surfaces.asphaltF >= 105 ? 'Caution' : safety.tempF < 32 ? 'Cold watch' : 'Paw safe';
+      const alertOverride = getAlertWalkOverride(pet);
+      aspStatus.textContent = alertOverride && alertOverride.blocksGood
+        ? (alertOverride.level === 'red' ? 'Alert' : 'Check alert')
+        : (safety.surfaces.asphaltF >= 125 ? 'Burn risk' : safety.surfaces.asphaltF >= 105 ? 'Caution' : safety.tempF < 32 ? 'Cold watch' : 'Paw safe');
     }
     if (lawnStatus && safety) {
       lawnStatus.textContent = safety.surfaces.grassF < 32 ? 'Cold lawn' : 'Lawn cooler than asphalt';
@@ -5733,12 +5923,18 @@
     }
 
     const bestEl = document.getElementById('walk-plan-best');
-    if (bestEl) bestEl.textContent = `Best time: ${bestWindowLabel || '—'}`;
+    const alertOverride = getAlertWalkOverride(pet);
+    if (bestEl) bestEl.textContent = alertOverride && alertOverride.blocksGood
+      ? `Best time: wait · ${alertOverride.headline}`
+      : `Best time: ${bestWindowLabel || '—'}`;
     if (data && data.hourly) {
       document.querySelectorAll('.walk-dur-btn').forEach((btn) => {
         const mins = parseInt(btn.dataset.mins, 10) || 30;
         const res = evaluateWalkDurationOutlook(mins, cur, data.hourly, data.daily[0] && data.daily[0].sunset, pet);
-        const word = res.level === 'red' ? 'Alert' : res.level === 'yellow' ? 'Caution' : 'Safe';
+        const alertOverride = getAlertWalkOverride(pet);
+        const word = alertOverride && alertOverride.blocksGood
+          ? (alertOverride.level === 'red' ? 'Alert' : 'Caution')
+          : (res.level === 'red' ? 'Alert' : res.level === 'yellow' ? 'Caution' : 'Safe');
         btn.textContent = `${mins} min · ${word}`;
       });
     }
@@ -5746,7 +5942,10 @@
     if (legend && data && data.hourly) {
       const bits = [15, 30, 60].map((mins) => {
         const res = evaluateWalkDurationOutlook(mins, cur, data.hourly, data.daily[0] && data.daily[0].sunset, pet);
-        const word = res.level === 'red' ? 'Alert' : res.level === 'yellow' ? 'Caution' : 'Safe';
+        const legendOverride = getAlertWalkOverride(pet);
+        const word = legendOverride && legendOverride.blocksGood
+          ? (legendOverride.level === 'red' ? 'Alert' : 'Caution')
+          : (res.level === 'red' ? 'Alert' : res.level === 'yellow' ? 'Caution' : 'Safe');
         return `${mins} min: ${word}`;
       });
       legend.textContent = bits.join(' · ');
@@ -5781,11 +5980,16 @@
       : rain.minutes
         ? `Incoming rain in about ${rain.minutes} minutes. A short walk may still fit if surfaces are safe.`
         : 'No 50% rain hour is showing in the next day. Still check radar for nearby cells.';
+    const radarOverride = getAlertWalkOverride(pet);
+    if (radarSpeech && radarOverride && radarOverride.blocksGood) {
+      radarSpeech.textContent = radarOverride.headline;
+    }
     const qwTitle = document.getElementById('quick-walk-title');
     const qwCopy = document.getElementById('quick-walk-copy');
     if (qwTitle && qwCopy && safety) {
       const rainSoon = rain.minutes !== null && rain.minutes <= 60;
-      const surfaceOk = safety.pawStatus === 'green' && safety.heatStatus !== 'red';
+      const alertOverride = getAlertWalkOverride(pet);
+      const surfaceOk = !(alertOverride && alertOverride.blocksGood) && safety.pawStatus === 'green' && safety.heatStatus !== 'red';
       if (rainSoon && surfaceOk) {
         qwTitle.textContent = 'Quick walk: go now';
         qwCopy.textContent = `A 15-minute route on grass looks workable before rain. Surfaces: ${safety.pawPill}.`;
@@ -5796,11 +6000,17 @@
         qwTitle.textContent = 'Quick walk: conditions look steady';
         qwCopy.textContent = rain.detail;
       }
+      if (alertOverride && alertOverride.blocksGood) {
+        qwTitle.textContent = 'Quick walk: wait';
+        qwCopy.textContent = alertOverride.headline;
+      }
     }
   }
 
 
   function formatWalkIndicator(pet, safety, allergyResult, cur) {
+    const override = getAlertWalkOverride(pet);
+    if (override && override.headline) return override.headline;
     if (!pet || !safety) return 'No data · Walk conditions unavailable';
     const pav = fmtTempF(safety.surfaces.asphaltF, true);
     const air = fmtTempF(safety.tempF, true);
@@ -5821,8 +6031,18 @@
     if (safety.tempF < 32) return `Cold ground for ${pet.name} · Air ${air}. Wipe paws after the walk.`;
     if (safety.heatStatus === 'yellow') return `Warm for ${pet.name} · Air ${air}. Bring water.`;
     if (raining) return `Rain for ${pet.name} · ${pop}% chance. Expect wet paws.`;
-    if (aqiMissing) return `Good to walk ${pet.name} · Pavement ~${pav} (est.) · Air quality unavailable`;
-    return `Good to walk ${pet.name} · Pavement ~${pav} (est.)`;
+    const base = aqiMissing
+      ? `Good to walk ${pet.name} · Pavement ~${pav} (est.) · Air quality unavailable`
+      : `Good to walk ${pet.name} · Pavement ~${pav} (est.)`;
+    if (override && override.note) return `${base} · ${override.note}`;
+    return base;
+  }
+
+  function announceWalkStatus(text) {
+    if (!text || text === appState._lastAnnouncedWalk) return;
+    appState._lastAnnouncedWalk = text;
+    const live = document.getElementById('walk-status-live');
+    if (live) live.textContent = text;
   }
 
   function renderHourlyPreview(hourly) {
@@ -5985,6 +6205,9 @@
       computeSolarDaylightMetrics,
       buildWalkBriefText,
       parseNwsAlerts,
+      getAlertWalkOverride,
+      alertIsInEffect,
+      alertActionFor,
       evaluateWalkDurationOutlook,
       charlieStateFor,
       formatWalkIndicator,

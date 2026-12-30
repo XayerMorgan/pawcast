@@ -1,6 +1,6 @@
 # PawCast User Guide
 
-Welcome to **PawCast** (`v6.1.0`). The forecast comes first, then one walk indicator. A small Charlie drawing may sit beside that indicator. This guide matches the current screens, labels, and tabs.
+Welcome to **PawCast** (`v6.1.1`). The forecast comes first, then one walk indicator. A small Charlie drawing may sit beside that indicator. This guide matches the current screens, labels, and tabs.
 
 On a first visit, PawCast asks **Check the weather for your location**. Choose **Use my location** or **Search for a city**. It does not silently open on New York.
 
@@ -161,7 +161,7 @@ On a full Netlify deploy, ATIS comes from `/.netlify/functions/atis`. If that fu
 
 **Details** shows rain chance, wind and gusts, UV index, humidity, dew point, and pressure.
 
-If NOAA posts an active US alert, a banner appears above current conditions.
+If NOAA posts an active US alert, a banner appears above current conditions. The walk indicator, walk plan, best time, pack cards, hourly labels, copied brief, and Charlie drawing all follow that alert. A warning never says it is good to walk. A watch that starts later is labeled as not in effect yet. If the alerts request fails, PawCast says **Weather alerts unavailable** and does not imply all clear. Outside the US, it says official alerts are not covered for that location.
 
 Offline:
 - The service worker caches the app shell, including the logo and the remaining Charlie drawings.
@@ -175,4 +175,4 @@ Offline:
 - **No forecast on first visit:** Finish the location prompt or search for a city.
 - **GPS fails:** Allow location and use HTTPS or localhost.
 - **No sound:** Open **Options** and turn **Weather Audio** on.
-- **Version check:** Options and the footer both show `v6.1.0`.
+- **Version check:** Options and the footer both show `v6.1.1`.
