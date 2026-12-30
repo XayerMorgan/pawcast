@@ -511,6 +511,45 @@ test('alerts that start soon change walk length, wording, and later marks', () =
   assert.match(hotSoon.headline, /Tornado Warning/);
 });
 
+test('current hour follows a soon alert even when the alert starts in the next clock hour', () => {
+  const hour = {
+    time: new Date('2026-12-30T15:00:00Z'),
+    tempC: 18,
+    humidity: 45,
+    windKmh: 8,
+    isDay: true,
+    uv: 2,
+    weatherCode: 0,
+    pop: 0
+  };
+  const laterHour = { ...hour, time: new Date('2026-12-30T19:00:00Z') };
+  const now = Date.parse('2026-12-30T15:47:00Z');
+  const nextHourAlert = {
+    event: 'Tornado Warning',
+    severity: 'Extreme',
+    rank: 4,
+    onset: '2026-12-30T16:07:00Z',
+    ends: '2026-12-30T18:00:00Z',
+    expires: '2026-12-30T18:00:00Z'
+  };
+  const sameHourAlert = { ...nextHourAlert, onset: '2026-12-30T15:55:00Z' };
+  const wind = { ...nextHourAlert, event: 'Wind Advisory', severity: 'Moderate', rank: 2 };
+  const nextFeed = { state: 'ready', alerts: [nextHourAlert] };
+  const sameFeed = { state: 'ready', alerts: [sameHourAlert] };
+  const windFeed = { state: 'ready', alerts: [wind] };
+
+  assert.equal(api.hourWalkLevel(hour, 0, nextFeed, now), 'red');
+  assert.equal(api.hourWalkLevel(laterHour, 2, nextFeed, now), 'green');
+  assert.equal(api.hourWalkLevel(hour, 0, sameFeed, now), 'red');
+  assert.equal(api.hourWalkLevel(hour, 0, windFeed, now), 'yellow');
+
+  const beforeMark = Date.parse('2026-12-30T15:06:00Z');
+  const afterMark = Date.parse('2026-12-30T15:08:00Z');
+  const hourAtMark = { ...hour, time: new Date('2026-12-30T15:00:00Z') };
+  assert.equal(api.hourWalkLevel(hourAtMark, 0, nextFeed, beforeMark), 'green');
+  assert.equal(api.hourWalkLevel(hourAtMark, 0, nextFeed, afterMark), 'red');
+});
+
 test('storm and unhealthy air set a warning level, not a green walk state', () => {
   const pet = { name: 'Max' };
   const ready = { state: 'ready', alerts: [] };

@@ -3390,13 +3390,14 @@
     };
   }
 
-  function hourWalkLevel(hour, idx = 0) {
+  function hourWalkLevel(hour, idx = 0, feed = null, nowMs = Date.now()) {
     if (!hour) return 'green';
     const saf = calculateDualSafetyIndex(hour.tempC, hour.humidity, hour.windKmh, hour.isDay, hour.uv);
     let level = saf.pawStatus === 'red' || saf.heatStatus === 'red' ? 'red'
       : saf.pawStatus === 'yellow' || saf.heatStatus === 'yellow' ? 'yellow' : 'green';
-    if (hourCoveredByAlert(hour.time)) {
-      const covering = ((appState._alertFeed && appState._alertFeed.alerts) || []).filter((alert) => {
+    const activeFeed = feed || appState._alertFeed;
+    if (hourCoveredByAlert(hour.time, activeFeed)) {
+      const covering = ((activeFeed && activeFeed.alerts) || []).filter((alert) => {
         const hourMs = hour.time instanceof Date ? hour.time.getTime() : new Date(hour.time).getTime();
         const start = alert.onset ? new Date(alert.onset).getTime() : hourMs;
         const endStamp = alert.ends || alert.expires;
@@ -3408,14 +3409,18 @@
       if (levelRank(alertLevel) > levelRank(level)) level = alertLevel;
     }
     if (idx === 0) {
-      const forecastLevel = forecastWalkLevel(saf, appState._lastAllergyResult, hour);
-      if (levelRank(forecastLevel) > levelRank(level)) level = forecastLevel === 'unknown' ? level : forecastLevel;
+      const pet = getActiveDog();
+      const hourSafety = calculateDualSafetyIndex(hour.tempC, hour.humidity, hour.windKmh, hour.isDay, hour.uv, pet);
+      const combined = getCombinedWalkStatus(pet, hourSafety, appState._lastAllergyResult, hour, activeFeed, nowMs);
+      if ((combined.level === 'red' || combined.level === 'yellow') && levelRank(combined.level) > levelRank(level)) {
+        level = combined.level;
+      }
     }
     return level;
   }
 
-  function hourCoveredByAlert(hourDate) {
-    const feed = appState._alertFeed;
+  function hourCoveredByAlert(hourDate, feed = null) {
+    feed = feed || appState._alertFeed;
     if (!feed || !Array.isArray(feed.alerts) || !hourDate) return false;
     const hourMs = hourDate instanceof Date ? hourDate.getTime() : new Date(hourDate).getTime();
     if (Number.isNaN(hourMs)) return false;
@@ -6482,6 +6487,7 @@
       alertOverlapsWalk,
       walkDurationAlertLevel,
       alertStartsWithin,
+      hourWalkLevel,
       evaluateWalkDurationOutlook,
       charlieStateFor,
       formatWalkIndicator,
