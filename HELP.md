@@ -1,6 +1,6 @@
 # PawCast User Guide
 
-Welcome to **PawCast** (`v6.1.0`). The forecast comes first, then one walk indicator. A small Charlie drawing may sit beside that indicator. This guide matches the current screens, labels, and tabs.
+Welcome to **PawCast** (`v6.1.2`). The forecast comes first, then one walk indicator. A small Charlie drawing may sit beside that indicator. This guide matches the current screens, labels, and tabs.
 
 On a first visit, PawCast asks **Check the weather for your location**. Choose **Use my location** or **Search for a city**. It does not silently open on New York.
 
@@ -70,7 +70,7 @@ The jump bar has seven tabs:
 
 ## 4. Overview: forecast and walk indicator
 
-The walk indicator uses live values, for example **Good to walk Max · Pavement ~53°F (est.)**. A non-safe state names the cause and what to do, such as **Too hot to walk Max · Pavement ~156°F (est.). Use grass or shade.** Heat, cold, storm, rain, and air quality use their own wording and do not blame pavement when pavement is not the cause. If weather did not load, it says **No data · Walk conditions unavailable**. If air quality did not load, the indicator says air quality is unavailable. It does not invent an AQI.
+The walk indicator uses live values, for example **Good to walk Max · Pavement ~53°F (est.)**. A non-safe state names the cause and what to do, such as **Too hot to walk Max · Pavement ~156°F (est.). Use grass or shade.** Heat, cold, storm, rain, and air quality use their own wording and color, and they do not blame pavement when pavement is not the cause. A thunderstorm or unhealthy air is never shown as a green walk. If an official alert starts within the next 60 minutes, the indicator drops **Good to walk** and names the start time, for example **Tornado Warning starts 9:58 AM · Be inside before then**. A 15, 30, or 60 minute plan is unsafe when the alert starts before that walk would end. A shorter walk that finishes first still does not say Safe. If weather did not load, it says **No data · Walk conditions unavailable**. If air quality did not load, the indicator says air quality is unavailable. It does not invent an AQI.
 
 A small Charlie may appear beside the indicator. He is hidden when the walk is only a caution and heat is not the reason, so a happy drawing never sits beside a warning. Heat uses the heat drawing only when heat is the cause. The asphalt and lawn comparison has no Charlie.
 
@@ -161,7 +161,7 @@ On a full Netlify deploy, ATIS comes from `/.netlify/functions/atis`. If that fu
 
 **Details** shows rain chance, wind and gusts, UV index, humidity, dew point, and pressure.
 
-If NOAA posts an active US alert, a banner appears above current conditions.
+If NOAA posts an active US alert, a banner appears above current conditions. The walk indicator, walk plan, best time, pack cards, hourly labels, copied brief, and Charlie drawing all follow that alert. A warning never says it is good to walk. An alert more than 60 minutes away keeps today's normal walk status and adds a note with the start time. Best time never recommends a window that overlaps an alert. The 24-hour chart, hour inspector, air panel, and details tip follow the same walk status, and only the hours an alert covers change. If the alerts request fails, PawCast says **Weather alerts unavailable** and does not imply all clear. Outside the US, it says official alerts are not covered for that location.
 
 Offline:
 - The service worker caches the app shell, including the logo and the remaining Charlie drawings.
@@ -175,4 +175,4 @@ Offline:
 - **No forecast on first visit:** Finish the location prompt or search for a city.
 - **GPS fails:** Allow location and use HTTPS or localhost.
 - **No sound:** Open **Options** and turn **Weather Audio** on.
-- **Version check:** Options and the footer both show `v6.1.0`.
+- **Version check:** Options and the footer both show `v6.1.2`.

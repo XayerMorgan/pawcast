@@ -1,6 +1,6 @@
 # PawCast — Project Facts & Technical Reference
 
-This document records the architecture, data sources, formulas, storage, and deploy layout of **PawCast v6.1.0**.
+This document records the architecture, data sources, formulas, storage, and deploy layout of **PawCast v6.1.2**.
 
 ---
 
@@ -9,7 +9,7 @@ This document records the architecture, data sources, formulas, storage, and dep
 | Property | Value |
 | :--- | :--- |
 | **Project Name** | PawCast |
-| **Version** | `v6.1.0` |
+| **Version** | `v6.1.2` |
 | **Engine Revision** | Rev 6.1 |
 | **Repository** | `https://github.com/XayerMorgan/pawcast` |
 | **Live site** | `https://pawcast-xm.netlify.app/` (manual deploy; site is not linked to this repo) |
@@ -33,7 +33,7 @@ This document records the architecture, data sources, formulas, storage, and dep
 | `styles.css` | ~103 KB (4,774 lines) | Type scale, v6 layout, reduced-motion rules |
 | `app.js` | Telemetry, pavement/heat/allergy models, radar, ATIS, walk indicator |
 | `pawcast.html` | Generated single-file bundle |
-| `sw.js` | Network-first shell cache `pawcast-shell-v13` |
+| `sw.js` | Network-first shell cache `pawcast-shell-v16` |
 | `logo-96.webp` | 1.5 KB | 96×96 header mark, precached |
 | `assets/charlie/*.webp` | ~19–25 KB each | happy, heat, rain, and sniff sprites; caution sprite removed |
 | `field_station_day.webp` | ~106 KB | Day hero backdrop |

@@ -673,6 +673,7 @@ code {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   background: rgba(56, 189, 248, 0.12);
   border: 1px solid rgba(56, 189, 248, 0.4);
@@ -4374,11 +4375,15 @@ button:active,
 .top-weekly-almanac-block { margin-top: 0; }
 .instrument-deck { position: relative; }
 #weather-status-banner {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
+  position: relative;
   z-index: 6;
+  margin: 0 0 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#weather-status-banner #weather-status-text {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 #weather-status-banner.hidden {
   display: none;
@@ -5256,7 +5261,7 @@ button:active,
 
         <div class="setting-item">
           <span class="mono-label">Version:</span>
-          <span id="app-version-badge" class="version-chip" title="PawCast build version for QC verification">v6.1.0</span>
+          <span id="app-version-badge" class="version-chip" title="PawCast build version for QC verification">v6.1.2</span>
         </div>
 
         <div class="setting-item">
@@ -5372,6 +5377,7 @@ button:active,
             <div id="verdict-pack-strip" class="verdict-pack-strip hidden" role="group" aria-label="Pack walk status comparison"></div>
           </div>
           <img id="charlie-overview-sprite" class="charlie-sprite overview-charlie hidden" src="data:image/webp;base64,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" alt="" width="72" height="108" hidden />
+          <p id="walk-status-live" class="sr-only" aria-live="polite"></p>
         </div>
 
         <div id="walk-details" class="walk-details-grid">
@@ -6025,7 +6031,7 @@ button:active,
 
     <footer class="station-footer">
       <div class="footer-left">
-        <span class="mono-code">PawCast Weather <span id="footer-version-tag">v6.1.0</span></span>
+        <span class="mono-code">PawCast Weather <span id="footer-version-tag">v6.1.2</span></span>
         <span>Forecasts from Open-Meteo, CAMS Air Quality, NOAA National Weather Service, FAA D-ATIS and RainViewer Radar. Dog and allergy notes are informational only and not veterinary or medical advice.</span>
       </div>
       <div class="footer-right">
@@ -8542,6 +8548,18 @@ button:active,
     if (el.quickVerdictStrip) el.quickVerdictStrip.className = 'quick-verdict-strip status-unknown';
     if (el.verdictKicker) el.verdictKicker.textContent = `RIGHT NOW FOR ${getActiveDog().name.toUpperCase()}`;
     if (el.verdictHeadline) el.verdictHeadline.textContent = 'No data · Walk conditions unavailable';
+    setCharlieSprite(document.getElementById('charlie-overview-sprite'), null);
+    setCharlieSprite(document.getElementById('charlie-pack-sprite'), null);
+    const bestPlan = document.getElementById('walk-plan-best');
+    if (bestPlan) bestPlan.textContent = 'Best time: unavailable · No forecast';
+    document.querySelectorAll('.walk-dur-btn').forEach((btn) => {
+      const mins = parseInt(btn.dataset.mins, 10) || 30;
+      btn.textContent = `${mins} min · unavailable`;
+    });
+    const qwTitle = document.getElementById('quick-walk-title');
+    const qwCopy = document.getElementById('quick-walk-copy');
+    if (qwTitle) qwTitle.textContent = 'Quick walk: unavailable';
+    if (qwCopy) qwCopy.textContent = 'No forecast is loaded, so walk conditions are unknown.';
     if (el.verdictPillAir) el.verdictPillAir.textContent = 'Air —';
     if (el.verdictPillPavement) el.verdictPillPavement.textContent = 'Pavement —';
     if (el.verdictPillWindow) el.verdictPillWindow.textContent = 'Best Window: —';
@@ -9342,13 +9360,50 @@ button:active,
       el.scaleLblHot.textContent = isImp ? '125°F+ Burn Risk' : '52°C+ Burn Risk';
     }
 
+    // Render Air Quality first so walk status can include AQI
+    const allergyResult = renderAllergyTelemetry(cur);
+
     // Card 2: Dog Walk & Pavement Check
-    el.boxPawSafety.className = `instrument-gauge status-${safety.pawStatus}`;
-    if (el.pawStatusPill) {
-      el.pawStatusPill.className = 'status-pill';
-      el.pawStatusPill.textContent = safety.pawPill;
+    const combinedNow = getCombinedWalkStatus(pet, safety, allergyResult, cur);
+    if (combinedNow.blocksGood && combinedNow.level !== 'green') {
+      if (safety.heatStatus === 'green') {
+        if (el.heatStatusPill) {
+          el.heatStatusPill.className = `status-pill status-${combinedNow.level === 'red' ? 'red' : 'yellow'}`;
+          el.heatStatusPill.textContent = combinedNow.level === 'red' ? 'ALERT' : 'CHECK ALERT';
+        }
+        if (el.heatStatusTitle) el.heatStatusTitle.textContent = 'Walk conditions follow the current warning';
+        if (el.heatSafetyDesc) el.heatSafetyDesc.textContent = `${combinedNow.headline} Air is ${fmtTempF(safety.tempF, true)}.`;
+      }
+      if (el.allergyVerdictDesc && /walking|Comfortable|Ideal|Good/.test(el.allergyVerdictDesc.textContent || '')) {
+        const aqiBit = allergyResult && allergyResult.profile && allergyResult.profile.hasLiveAqi
+          ? `Air quality is AQI ${allergyResult.profile.usAqi}. `
+          : '';
+        el.allergyVerdictDesc.textContent = `${aqiBit}${combinedNow.headline}`;
+      }
+      if (el.symptomWatchRow) {
+        el.symptomWatchRow.querySelectorAll('.symptom-chip').forEach((chip) => {
+          if (/Outdoor Exercise: (Ideal|Good)/.test(chip.textContent || '')) {
+            chip.textContent = combinedNow.level === 'red' ? '🏃 Outdoor Exercise: Wait' : '🏃 Outdoor Exercise: Caution';
+          }
+        });
+      }
     }
-    if (el.pawStatusTitle) el.pawStatusTitle.textContent = safety.pawTitle;
+    const surfaceLevel = combinedNow.level === 'red' || safety.pawStatus === 'red' ? 'red' : (combinedNow.level === 'yellow' || safety.pawStatus === 'yellow' ? 'yellow' : safety.pawStatus);
+    el.boxPawSafety.className = `instrument-gauge status-${surfaceLevel}`;
+    if (el.pawStatusPill) {
+      if (combinedNow.blocksGood && safety.surfaces.asphaltF < 125 && safety.pawStatus !== 'red' && safety.heatStatus !== 'red') {
+        el.pawStatusPill.className = `status-pill status-${combinedNow.level === 'red' ? 'red' : 'yellow'}`;
+        el.pawStatusPill.textContent = combinedNow.level === 'red' ? 'ALERT' : 'CHECK ALERT';
+      } else {
+        el.pawStatusPill.className = `status-pill status-${safety.pawStatus}`;
+        el.pawStatusPill.textContent = safety.pawPill;
+      }
+    }
+    if (el.pawStatusTitle) {
+      el.pawStatusTitle.textContent = combinedNow.blocksGood && combinedNow.level !== 'green' && safety.pawStatus === 'green'
+        ? combinedNow.headline
+        : safety.pawTitle;
+    }
     if (el.pawSafetyDesc) el.pawSafetyDesc.textContent = '7-second test: if the pavement is too hot for your hand, it is too hot for paws.';
     el.asphaltTempVal.textContent = fmtTempF(safety.surfaces.asphaltF, true);
     el.asphaltTempVal.className = `surf-mono-val ${safety.pawStatus === 'red' ? 'danger-text' : safety.pawStatus === 'yellow' ? 'warn-text' : ''}`.trim();
@@ -9363,12 +9418,13 @@ button:active,
       const pct = ((clampedF - 25) / (145 - 25)) * 92 + 4;
       el.pawThermalNeedle.style.left = `${pct.toFixed(1)}%`;
       if (el.pawThermalTrack) {
-        el.pawThermalTrack.setAttribute('aria-label', `Estimated pavement temperature: ${fmtTempF(safety.surfaces.asphaltF, true)} (${safety.pawTitle})`);
+        const pawAria = combinedNow.blocksGood && combinedNow.level !== 'green' && safety.pawStatus === 'green'
+          ? combinedNow.headline
+          : safety.pawTitle;
+        el.pawThermalTrack.setAttribute('aria-label', `Estimated pavement temperature: ${fmtTempF(safety.surfaces.asphaltF, true)} (${pawAria})`);
       }
     }
 
-    // Render Air Quality first so we can feed allergy status into Walk Checklist & Cross-Pack Alert
-    const allergyResult = renderAllergyTelemetry(cur);
     renderWalkChecklist(cur, safety, pet, allergyResult);
     renderWalkDurationOutlook(cur, data.hourly, todayDaily.sunset, pet);
     renderCrossPackAdvisory(cur, safety, pet, allergyResult);
@@ -9404,7 +9460,10 @@ button:active,
     const inHg = (hPa * 0.02953).toFixed(2);
     const baroRegime = classifyBarometricPressure(hPa);
     if (el.sensorsSummaryTag) {
-      el.sensorsSummaryTag.textContent = getDynamicWeatherTip(cur, safety);
+      const tipStatus = getCombinedWalkStatus(pet, safety, allergyResult, cur);
+      el.sensorsSummaryTag.textContent = tipStatus.blocksGood && tipStatus.level !== 'green'
+        ? tipStatus.headline
+        : getDynamicWeatherTip(cur, safety);
     }
     if (isImp) {
       el.metricPressure.textContent = `${inHg} inHg`;
@@ -9417,10 +9476,10 @@ button:active,
     }
 
     renderDailyForecast(data.daily);
-    const bestWindowLabel = renderWalkWindows(data.hourly);
-    appState._lastBestWindowLabel = bestWindowLabel;
     appState._lastSafety = safety;
     appState._lastAllergyResult = allergyResult;
+    const bestWindowLabel = renderWalkWindows(data.hourly);
+    appState._lastBestWindowLabel = bestWindowLabel;
     renderQuickVerdictStrip(cur, safety, pet, bestWindowLabel, allergyResult);
     renderHourlyForecast(data.hourly);
     renderHourlyPreview(data.hourly);
@@ -9456,6 +9515,12 @@ button:active,
         tag = 'Pollen Watch';
       }
 
+      const combined = getCombinedWalkStatus(dog, saf, allergyResult, cur);
+      if ((combined.level === 'red' || combined.level === 'yellow') && statusRank(combined.level) >= statusRank(level)) {
+        level = combined.level;
+        tag = combined.level === 'red' ? 'Alert' : 'Caution';
+      }
+
       results.push({ id: dog.id, name: dog.name, level, tag });
     }
     return results;
@@ -9463,16 +9528,17 @@ button:active,
 
   function renderQuickVerdictStrip(cur, safety, pet, bestWindowLabel, allergyResult = null) {
     if (!el.quickVerdictStrip) return;
-    const worst = statusRank(safety.pawStatus) >= statusRank(safety.heatStatus)
-      ? safety.pawStatus
-      : safety.heatStatus;
+    const combined = getCombinedWalkStatus(pet, safety, allergyResult, cur);
+    const worst = combined.level === 'red' ? 'red' : combined.level === 'yellow' ? 'yellow' : 'green';
     el.quickVerdictStrip.className = `quick-verdict-strip status-${worst}`;
 
     if (el.verdictKicker) {
       el.verdictKicker.textContent = `RIGHT NOW FOR ${pet.name.toUpperCase()} · ${getLocationDisplayName(appState.location).toUpperCase()}`;
     }
     if (el.verdictHeadline) {
-      el.verdictHeadline.textContent = formatWalkIndicator(pet, safety, allergyResult, cur);
+      const headline = formatWalkIndicator(pet, safety, allergyResult, cur);
+      el.verdictHeadline.textContent = headline;
+      announceWalkStatus(headline);
     }
     if (el.verdictPillAir) {
       el.verdictPillAir.textContent = `Air ${fmtTempC(cur.tempC, true)}`;
@@ -9481,7 +9547,9 @@ button:active,
       el.verdictPillPavement.textContent = `Pavement ~${fmtTempF(safety.surfaces.asphaltF, true)}`;
     }
     if (el.verdictPillWindow) {
-      el.verdictPillWindow.textContent = `Best Window: ${bestWindowLabel || 'See 24-Hr'}`;
+      el.verdictPillWindow.textContent = combined.blocksGood && combined.level !== 'green'
+        ? 'Best Window: Wait'
+        : `Best Window: ${bestWindowLabel || 'See 24-Hr'}`;
     }
 
     // Multi-dog side-by-side pack comparison strip (shown when 2+ dogs are saved)
@@ -9569,9 +9637,66 @@ button:active,
     };
   }
 
+  function hourWalkLevel(hour, idx = 0, feed = null, nowMs = Date.now()) {
+    if (!hour) return 'green';
+    const saf = calculateDualSafetyIndex(hour.tempC, hour.humidity, hour.windKmh, hour.isDay, hour.uv);
+    let level = saf.pawStatus === 'red' || saf.heatStatus === 'red' ? 'red'
+      : saf.pawStatus === 'yellow' || saf.heatStatus === 'yellow' ? 'yellow' : 'green';
+    const activeFeed = feed || appState._alertFeed;
+    if (hourCoveredByAlert(hour.time, activeFeed)) {
+      const covering = ((activeFeed && activeFeed.alerts) || []).filter((alert) => {
+        const hourMs = hour.time instanceof Date ? hour.time.getTime() : new Date(hour.time).getTime();
+        const start = alert.onset ? new Date(alert.onset).getTime() : hourMs;
+        const endStamp = alert.ends || alert.expires;
+        const end = endStamp ? new Date(endStamp).getTime() : hourMs + 3600000;
+        return hourMs < end && (hourMs + 3600000) > start;
+      });
+      const worstRank = covering.reduce((max, alert) => Math.max(max, alert.rank || 0), 0);
+      const alertLevel = worstRank >= 3 ? 'red' : 'yellow';
+      if (levelRank(alertLevel) > levelRank(level)) level = alertLevel;
+    }
+    if (idx === 0) {
+      const pet = getActiveDog();
+      const hourSafety = calculateDualSafetyIndex(hour.tempC, hour.humidity, hour.windKmh, hour.isDay, hour.uv, pet);
+      const combined = getCombinedWalkStatus(pet, hourSafety, appState._lastAllergyResult, hour, activeFeed, nowMs);
+      if ((combined.level === 'red' || combined.level === 'yellow') && levelRank(combined.level) > levelRank(level)) {
+        level = combined.level;
+      }
+    }
+    return level;
+  }
+
+  function hourCoveredByAlert(hourDate, feed = null) {
+    feed = feed || appState._alertFeed;
+    if (!feed || !Array.isArray(feed.alerts) || !hourDate) return false;
+    const hourMs = hourDate instanceof Date ? hourDate.getTime() : new Date(hourDate).getTime();
+    if (Number.isNaN(hourMs)) return false;
+    return feed.alerts.some((alert) => {
+      const start = alert.onset ? new Date(alert.onset).getTime() : hourMs;
+      const endStamp = alert.ends || alert.expires;
+      const end = endStamp ? new Date(endStamp).getTime() : hourMs + 3600000;
+      if (Number.isNaN(start) || Number.isNaN(end)) return alertIsInEffect(alert, hourMs);
+      return hourMs < end && (hourMs + 3600000) > start;
+    });
+  }
+
   function renderWalkDurationOutlook(cur, hourly, sunsetIso, pet) {
     if (!el.walkDurationVerdict) return;
     const mins = appState.walkDurationMins || 30;
+    const override = getCombinedWalkStatus(pet, appState._lastSafety, appState._lastAllergyResult, cur);
+    const durationAlert = walkDurationAlertLevel(mins);
+    if ((override && override.blocksGood && override.level !== 'green') || !durationAlert.carefree) {
+      const res = evaluateWalkDurationOutlook(mins, cur, hourly, sunsetIso, pet);
+      const level = res.level === 'red' || durationAlert.level === 'red' || (override && override.level === 'red' && durationAlert.level !== 'green')
+        ? 'red'
+        : 'yellow';
+      const alertText = durationAlert.alert && alertStartsLater(durationAlert.alert)
+        ? `${durationAlert.alert.event} starts ${formatAlertWhen(durationAlert.alert.onset)} · ${alertUpcomingActionFor(durationAlert.alert.event, pet.name, durationAlert.alert.rank)}`
+        : (override && override.headline);
+      el.walkDurationVerdict.textContent = res.level === 'red' ? `${res.text} ${alertText || ''}`.trim() : (alertText || res.text);
+      el.walkDurationVerdict.className = `walk-dur-verdict level-${level}`;
+      return;
+    }
     const res = evaluateWalkDurationOutlook(mins, cur, hourly, sunsetIso, pet);
     el.walkDurationVerdict.textContent = res.text;
     el.walkDurationVerdict.className = `walk-dur-verdict level-${res.level}`;
@@ -9614,7 +9739,11 @@ button:active,
       chips.push({ text: '☀️ Pet-Safe SPF', cls: 'warn' });
     }
 
-    if (chips.length === 0) {
+    const chipStatus = getCombinedWalkStatus(pet, calculateDualSafetyIndex(cur.tempC, cur.humidity || 50, cur.windKmh || 5, cur.isDay !== false, cur.uv || 0, pet), allergyResult, cur);
+    if (chipStatus.blocksGood && chipStatus.level !== 'green') {
+      chips.length = 0;
+      chips.push({ text: chipStatus.headline, cls: chipStatus.level === 'red' ? 'danger' : 'warn' });
+    } else if (chips.length === 0) {
       chips.push({ text: '✓ Standard Leash Walk', cls: '' });
       chips.push({ text: '💧 Fresh Water Home', cls: '' });
     }
@@ -9709,6 +9838,13 @@ button:active,
       if (d.pop >= 65 && overallStatus === 'green') {
         overallStatus = 'yellow';
         statusText = '🐾 Wet Walk';
+      }
+      if (i === 0) {
+        const dayStatus = getCombinedWalkStatus(getActiveDog(), calculateDualSafetyIndex(d.maxTempC, 50, d.maxWindKmh || 10, true, d.uv), appState._lastAllergyResult, { weatherCode: d.weatherCode, pop: d.pop, tempC: d.maxTempC });
+        if (dayStatus.blocksGood && dayStatus.level !== 'green' && overallStatus === 'green') {
+          overallStatus = dayStatus.level === 'red' ? 'red' : 'yellow';
+          statusText = dayStatus.level === 'red' ? '🐾 Walk: Alert' : '🐾 Walk: Caution';
+        }
       }
 
       const dayIsoKey = d.isoDate || `${d.date.getFullYear()}-${String(d.date.getMonth() + 1).padStart(2, '0')}-${String(d.date.getDate()).padStart(2, '0')}`;
@@ -9989,17 +10125,15 @@ button:active,
 
     // Selected vertical guide line + floating reticle overlay (fast O(1) scrubbing without SVG rebuild)
     const selPt = points[appState.selectedHourIdx] || points[0];
-    const selColor = (selPt.safety.pawStatus === 'red' || selPt.safety.heatStatus === 'red')
-      ? '#EF4444'
-      : (selPt.safety.pawStatus === 'yellow' || selPt.safety.heatStatus === 'yellow')
-        ? '#EAB308'
-        : '#22C55E';
+    const selLevel = hourWalkLevel(selPt.raw, selPt.idx);
+    const selColor = selLevel === 'red' ? '#EF4444' : selLevel === 'yellow' ? '#EAB308' : '#22C55E';
 
     // Interactive Data Nodes & Labels
     points.forEach((p, i) => {
+      const hourLevel = hourWalkLevel(p.raw, p.idx);
       let dotColor = '#22C55E';
-      if (p.safety.pawStatus === 'yellow' || p.safety.heatStatus === 'yellow') dotColor = '#EAB308';
-      if (p.safety.pawStatus === 'red' || p.safety.heatStatus === 'red') dotColor = '#EF4444';
+      if (hourLevel === 'yellow') dotColor = '#EAB308';
+      if (hourLevel === 'red') dotColor = '#EF4444';
 
       const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       g.setAttribute('class', 'svg-hour-hit');
@@ -10172,8 +10306,7 @@ button:active,
       const cond = getWeatherConditionInfo(h.weatherCode, h.isDay);
       const saf = calculateDualSafetyIndex(h.tempC, h.humidity, h.windKmh, h.isDay, h.uv);
       const timeStr = idx === 0 ? 'NOW' : h.time.toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
-      const overallStatus = saf.pawStatus === 'red' || saf.heatStatus === 'red' ? 'red' :
-                            saf.pawStatus === 'yellow' || saf.heatStatus === 'yellow' ? 'yellow' : 'green';
+      const overallStatus = hourWalkLevel(h, idx);
       const statusLabel = overallStatus === 'green' ? 'Safe' : overallStatus === 'yellow' ? 'Caution' : 'Alert';
       const isSelected = idx === appState.selectedHourIdx;
 
@@ -10208,11 +10341,8 @@ button:active,
     const p = pts && pts[idx];
     const width = appState._hourlyChartWidth || 1000;
     if (p && el.hourlySvg) {
-      const selColor = (p.safety.pawStatus === 'red' || p.safety.heatStatus === 'red')
-        ? '#EF4444'
-        : (p.safety.pawStatus === 'yellow' || p.safety.heatStatus === 'yellow')
-          ? '#EAB308'
-          : '#22C55E';
+      const selLevel = hourWalkLevel(p.raw, idx);
+      const selColor = selLevel === 'red' ? '#EF4444' : selLevel === 'yellow' ? '#EAB308' : '#22C55E';
       const guide = document.getElementById('hourly-sel-guide');
       const halo = document.getElementById('hourly-sel-halo');
       const dot = document.getElementById('hourly-sel-dot');
@@ -10241,7 +10371,9 @@ button:active,
         pillTxt.textContent = `${p.timeStr} · ${Math.round(p.val)}°`;
       }
       el.hourlySvg.setAttribute('aria-valuenow', String(idx));
-      el.hourlySvg.setAttribute('aria-valuetext', `${p.timeStr}, ${Math.round(p.val)} degrees, ${p.safety.pawTitle}`);
+      const ariaLevel = hourWalkLevel(p.raw, idx);
+      const ariaWord = ariaLevel === 'red' ? 'Alert' : ariaLevel === 'yellow' ? 'Caution' : p.safety.pawTitle;
+      el.hourlySvg.setAttribute('aria-valuetext', `${p.timeStr}, ${Math.round(p.val)} degrees, ${ariaWord}`);
     } else {
       renderHourlyForecast(appState.weather.hourly);
     }
@@ -10286,7 +10418,9 @@ button:active,
     const windVal = isImp ? Math.round(h.windKmh * 0.621371) : Math.round(h.windKmh);
 
     el.inspTime.textContent = timeStr;
-    el.inspCond.textContent = `${cond.emoji} ${cond.label} · ${saf.pawTitle}`;
+    const hourLevel = hourWalkLevel(h, idx);
+    const hourWord = hourLevel === 'red' ? 'Alert' : hourLevel === 'yellow' ? 'Caution' : saf.pawTitle;
+    el.inspCond.textContent = `${cond.emoji} ${cond.label} · ${hourWord}`;
     el.inspAir.textContent = fmtTempC(h.tempC, true);
     el.inspFeels.textContent = fmtTempC(h.feelsC, true);
     el.inspPavement.textContent = `~${fmtTempF(saf.surfaces.asphaltF, true)}`;
@@ -10296,6 +10430,18 @@ button:active,
   }
 
   function renderWalkWindows(hourly) {
+    const petNow = getActiveDog();
+    const safetyNow = appState.weather ? calculateDualSafetyIndex(appState.weather.current.tempC, appState.weather.current.humidity, appState.weather.current.windKmh, appState.weather.current.isDay, appState.weather.current.uv, petNow) : null;
+    const windowStatus = getCombinedWalkStatus(petNow, safetyNow, appState._lastAllergyResult, appState.weather && appState.weather.current);
+    if (windowStatus.blocksGood && windowStatus.level !== 'green') {
+      if (el.walkWindowsGrid) el.walkWindowsGrid.innerHTML = '';
+      return 'Wait';
+    }
+    const soonAlert = ((appState._alertFeed && appState._alertFeed.alerts) || []).some((alert) => alertStartsWithin(alert, 60));
+    if (soonAlert) {
+      if (el.walkWindowsGrid) el.walkWindowsGrid.innerHTML = '';
+      return 'Wait';
+    }
     const isImp = appState.units === 'imperial';
     el.walkWindowsGrid.innerHTML = '';
     const windows = [];
@@ -10305,7 +10451,8 @@ button:active,
       const tVal = isImp ? Math.round((h.tempC * 9 / 5) + 32) : Math.round(h.tempC);
       const cond = getWeatherConditionInfo(h.weatherCode, h.isDay);
       const timeLabel = idx === 0 ? 'NOW' : (h.hourLabel || h.time.toLocaleTimeString('en-US', { hour: 'numeric', hour12: true }));
-      const isOverallSafe = saf.pawStatus === 'green' && saf.heatStatus === 'green' && h.pop < 40;
+      const hourLevel = hourWalkLevel(h, idx);
+      const isOverallSafe = hourLevel === 'green' && h.pop < 40 && !hourCoveredByAlert(h.time);
       const isModerate = (saf.pawStatus === 'yellow' || h.pop < 55) && saf.heatStatus !== 'red';
 
       if (isOverallSafe) {
@@ -11217,7 +11364,7 @@ button:active,
     window.speechSynthesis.speak(utter);
   }
 
-  const PAWCAST_VERSION = 'v6.1.0';
+  const PAWCAST_VERSION = 'v6.1.2';
 
   // ==========================================================================
   // OFFICIAL NOAA NWS ACTIVE WEATHER ALERTS TICKER (Pass 10 Lateral Leap)
@@ -11232,8 +11379,9 @@ button:active,
       const p = feat && feat.properties;
       if (!p || !p.event) continue;
       if (p.status && p.status !== 'Actual') continue;
-      const expMs = p.expires ? new Date(p.expires).getTime() : NaN;
-      if (!Number.isNaN(expMs) && expMs < nowMs) continue;
+      const endStamp = p.ends || p.expires;
+      const endMs = endStamp ? new Date(endStamp).getTime() : NaN;
+      if (!Number.isNaN(endMs) && endMs < nowMs) continue;
 
       const dedupeKey = `${p.event}|${p.headline || ''}`;
       if (seen.has(dedupeKey)) continue;
@@ -11247,6 +11395,8 @@ button:active,
         headline: p.headline || p.event,
         description: (p.description || '').trim(),
         instruction: (p.instruction || '').trim(),
+        onset: p.onset || p.effective || null,
+        ends: p.ends || null,
         expires: p.expires || null
       });
     }
@@ -11255,20 +11405,314 @@ button:active,
     return out;
   }
 
-  async function loadNwsActiveAlerts(loc) {
-    if (!el.nwsAlertsBanner || !loc) return;
-    const isLikelyUS = loc.lat >= 18 && loc.lat <= 72 && loc.lon >= -170 && loc.lon <= -65;
-    if (!isLikelyUS) {
-      renderNwsAlerts([]);
-      return;
+  function alertLocationKey(loc) {
+    if (!loc || typeof loc.lat !== 'number' || typeof loc.lon !== 'number') return '';
+    return `${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`;
+  }
+
+  function isLikelyUsLocation(loc) {
+    return !!(loc && loc.lat >= 18 && loc.lat <= 72 && loc.lon >= -170 && loc.lon <= -65);
+  }
+
+  function setAlertFeed(state, alerts, loc) {
+    appState._alertFeed = {
+      state,
+      alerts: Array.isArray(alerts) ? alerts : [],
+      locationKey: alertLocationKey(loc),
+      lastKnownAt: state === 'ready' ? Date.now() : (appState._alertFeed && appState._alertFeed.locationKey === alertLocationKey(loc) ? appState._alertFeed.lastKnownAt : null)
+    };
+    appState._activeNwsAlerts = appState._alertFeed.alerts;
+  }
+
+  function alertIsInEffect(alert, nowMs = Date.now()) {
+    if (!alert) return false;
+    const onset = alert.onset ? new Date(alert.onset).getTime() : NaN;
+    const end = alert.ends || alert.expires;
+    const endMs = end ? new Date(end).getTime() : NaN;
+    if (!Number.isNaN(onset) && onset > nowMs) return false;
+    if (!Number.isNaN(endMs) && endMs <= nowMs) return false;
+    return true;
+  }
+
+  function alertStartsLater(alert, nowMs = Date.now()) {
+    if (!alert || !alert.onset) return false;
+    const onset = new Date(alert.onset).getTime();
+    return !Number.isNaN(onset) && onset > nowMs;
+  }
+
+  function alertUpcomingActionFor(eventName, petName, rank = 3) {
+    const event = String(eventName || '');
+    if (/\bwatch\b/i.test(event)) return `Stay close to home with ${petName} and be ready to go inside`;
+    if (rank >= 3 || /\b(tornado|hurricane|typhoon|tsunami)\b/i.test(event) || /\bsevere thunderstorm\b/i.test(event)) {
+      return 'Be inside before then';
+    }
+    if (/\b(heat|hot)\b/i.test(event)) return `Keep ${petName}'s walk short and shaded, and bring water`;
+    if (/\b(cold|freeze|frost|wind chill|winter|blizzard|snow|ice|icy)\b/i.test(event)) return `Watch for ice and wipe ${petName}'s paws after the walk`;
+    if (/\bflood\b/i.test(event)) return `Keep ${petName} away from flood water`;
+    if (/\bwind\b/i.test(event)) return `Limit time outside with ${petName} and watch the wind`;
+    return `Check conditions before walking ${petName}`;
+  }
+
+  function alertStartsWithin(alert, minutes, nowMs = Date.now()) {
+    if (!alertStartsLater(alert, nowMs)) return false;
+    const onset = new Date(alert.onset).getTime();
+    return onset - nowMs <= minutes * 60000;
+  }
+
+  function alertOverlapsWalk(alert, durationMins, nowMs = Date.now()) {
+    if (!alert) return false;
+    const onset = alert.onset ? new Date(alert.onset).getTime() : nowMs;
+    const endStamp = alert.ends || alert.expires;
+    const end = endStamp ? new Date(endStamp).getTime() : (Number.isNaN(onset) ? nowMs : onset) + 3600000;
+    const walkEnd = nowMs + durationMins * 60000;
+    if (Number.isNaN(onset) || Number.isNaN(end)) return alertIsInEffect(alert, nowMs);
+    if (end <= nowMs || onset >= walkEnd) return false;
+    return onset < walkEnd && end > nowMs;
+  }
+
+  function walkDurationAlertLevel(durationMins, nowMs = Date.now(), feed = null) {
+    feed = feed || appState._alertFeed || { state: 'ready', alerts: [] };
+    const alerts = Array.isArray(feed.alerts) ? feed.alerts : [];
+    let level = 'green';
+    let alert = null;
+    alerts.forEach((item) => {
+      if (!alertOverlapsWalk(item, durationMins, nowMs)) return;
+      const next = item.rank >= 3 ? 'red' : 'yellow';
+      if (levelRank(next) > levelRank(level)) {
+        level = next;
+        alert = item;
+      }
+    });
+    const soon = alerts.some((item) => alertStartsWithin(item, 60, nowMs));
+    return { level, alert, carefree: level === 'green' && !soon };
+  }
+
+  function alertActionFor(eventName, petName, rank = 3) {
+    const event = String(eventName || '');
+    const watch = /\bwatch\b/i.test(event);
+    if (watch) return `Stay close to home with ${petName} and be ready to go inside`;
+    if (/\b(tornado|hurricane|typhoon|tsunami)\b/i.test(event) || /\bsevere thunderstorm\b/i.test(event)) {
+      return `Keep ${petName} inside`;
+    }
+    if (/\b(heat|hot)\b/i.test(event)) {
+      return rank >= 3
+        ? `Keep ${petName} inside or in shade, and offer water`
+        : `Keep ${petName}'s walk short and shaded, and bring water`;
+    }
+    if (/\b(cold|freeze|frost|wind chill|winter|blizzard|snow|ice|icy)\b/i.test(event)) {
+      return rank >= 3
+        ? `Keep ${petName} inside and watch for ice`
+        : `Watch for ice and wipe ${petName}'s paws after the walk`;
+    }
+    if (/\bflood\b/i.test(event)) return `Keep ${petName} away from flood water`;
+    if (/\bwind\b/i.test(event)) {
+      return rank >= 3 ? `Keep ${petName} inside` : `Limit time outside with ${petName} and watch the wind`;
+    }
+    return rank >= 3 ? `Keep ${petName} inside` : `Check conditions before walking ${petName}`;
+  }
+
+  function formatAlertWhen(onsetIso, nowMs = Date.now()) {
+    const onset = new Date(onsetIso);
+    if (Number.isNaN(onset.getTime())) return 'later';
+    const time = onset.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const now = new Date(nowMs);
+    const sameDay = onset.getFullYear() === now.getFullYear() && onset.getMonth() === now.getMonth() && onset.getDate() === now.getDate();
+    if (sameDay) return time;
+    const day = onset.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    return `${day} at ${time}`;
+  }
+
+  function levelRank(level) {
+    if (level === 'red') return 3;
+    if (level === 'yellow') return 2;
+    if (level === 'unknown') return 1;
+    return 0;
+  }
+
+  function getAlertWalkOverride(pet, nowMs = Date.now(), feed = null) {
+    feed = feed || appState._alertFeed || { state: 'loading', alerts: [] };
+    const name = pet && pet.name ? pet.name : 'your dog';
+    const alerts = Array.isArray(feed.alerts) ? feed.alerts : [];
+    const current = alerts.filter((alert) => alertIsInEffect(alert, nowMs)).sort((a, b) => b.rank - a.rank);
+    const upcoming = alerts.filter((alert) => alertStartsLater(alert, nowMs)).sort((a, b) => b.rank - a.rank);
+    const top = current[0];
+    const lastKnown = feed.state === 'unavailable' && feed.lastKnownAt
+      ? `Last known ${new Date(feed.lastKnownAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
+      : '';
+
+    if (top) {
+      const action = alertActionFor(top.event, name, top.rank);
+      const level = top.rank >= 3 ? 'red' : 'yellow';
+      let headline = `${top.event} · ${action}`;
+      if (feed.state === 'unavailable') headline += ` · ${lastKnown} · Weather alerts unavailable`;
+      else if (feed.state === 'refreshing' || feed.state === 'loading') headline += ' · Refreshing alerts';
+      return { level, blocksGood: true, headline, charlie: /\b(heat|hot)\b/i.test(top.event) ? 'heat' : null, alert: top };
     }
 
+    if (feed.state === 'loading' || feed.state === 'refreshing') {
+      return { level: 'unknown', blocksGood: true, headline: 'Checking official alerts…', charlie: null };
+    }
+    if (feed.state === 'unavailable') {
+      return { level: 'unknown', blocksGood: true, headline: `Weather alerts unavailable · Do not assume it is safe to walk ${name}`, charlie: null };
+    }
+    const soon = upcoming.filter((alert) => alertStartsWithin(alert, 60, nowMs)).sort((a, b) => b.rank - a.rank || new Date(a.onset) - new Date(b.onset));
+    if (soon[0]) {
+      const next = soon[0];
+      const level = next.rank >= 3 ? 'red' : 'yellow';
+      return {
+        level,
+        blocksGood: true,
+        headline: `${next.event} starts ${formatAlertWhen(next.onset, nowMs)} · ${alertUpcomingActionFor(next.event, name, next.rank)}`,
+        charlie: null,
+        alert: next,
+        imminent: true
+      };
+    }
+    if (upcoming[0]) {
+      return {
+        level: 'green',
+        blocksGood: false,
+        headline: '',
+        note: `${upcoming[0].event} starts ${formatAlertWhen(upcoming[0].onset, nowMs)} · Not in effect yet`,
+        charlie: undefined,
+        alert: upcoming[0],
+        future: true
+      };
+    }
+    if (feed.state === 'unsupported') {
+      return { level: 'note', blocksGood: false, headline: '', note: 'Official alerts are not covered for this location', charlie: undefined };
+    }
+    return null;
+  }
+
+  function forecastWalkLevel(safety, allergyResult, cur) {
+    if (!safety) return 'unknown';
+    const code = cur && typeof cur.weatherCode === 'number' ? cur.weatherCode : 0;
+    const pop = cur && typeof cur.pop === 'number' ? cur.pop : 0;
+    const aqi = allergyResult && allergyResult.profile ? allergyResult.profile.usAqi : null;
+    if (code >= 95 || (aqi !== null && aqi >= 151) || safety.surfaces.asphaltF >= 125 || safety.tempF < 20 || safety.heatStatus === 'red' || safety.pawStatus === 'red') return 'red';
+    if ((aqi !== null && aqi >= 101) || safety.surfaces.asphaltF >= 105 || safety.tempF < 32 || safety.heatStatus === 'yellow' || safety.pawStatus === 'yellow' || pop >= 50 || (code >= 51 && code <= 82)) return 'yellow';
+    return 'green';
+  }
+
+  function forecastWalkMessage(pet, safety, allergyResult, cur) {
+    if (!pet || !safety) return 'No data · Walk conditions unavailable';
+    const pav = fmtTempF(safety.surfaces.asphaltF, true);
+    const air = fmtTempF(safety.tempF, true);
+    const aqi = allergyResult && allergyResult.profile ? allergyResult.profile.usAqi : null;
+    const aqiMissing = !(allergyResult && allergyResult.profile && allergyResult.profile.hasLiveAqi);
+    const code = cur && typeof cur.weatherCode === 'number' ? cur.weatherCode : 0;
+    const pop = cur && typeof cur.pop === 'number' ? cur.pop : 0;
+    if (code >= 95) return `Storm nearby · Keep ${pet.name} inside until it passes`;
+    if (safety.surfaces.asphaltF >= 125) return `Too hot to walk ${pet.name} · Pavement ~${pav} (est.). Use grass or shade.`;
+    if (safety.tempF < 20) return `Too cold to walk ${pet.name} · Air ${air}. Use booties and keep it short.`;
+    if (safety.heatStatus === 'red') return `Too hot for ${pet.name} · Air ${air}. Keep the walk short, shaded, and bring water.`;
+    if (safety.pawStatus === 'red') return `Unsafe ground for ${pet.name} · Pavement ~${pav} (est.). Stay off the pavement.`;
+    if (aqi !== null && aqi >= 101) return `Air is unhealthy for ${pet.name} · AQI ${aqi}. Keep the walk short.`;
+    if (safety.surfaces.asphaltF >= 105) return `Pavement is warm for ${pet.name} · ~${pav} (est.). Walk on grass.`;
+    if (safety.tempF < 32) return `Cold ground for ${pet.name} · Air ${air}. Wipe paws after the walk.`;
+    if (safety.heatStatus === 'yellow') return `Warm for ${pet.name} · Air ${air}. Bring water.`;
+    if (pop >= 50 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return `Rain for ${pet.name} · ${pop}% chance. Expect wet paws.`;
+    return aqiMissing
+      ? `Good to walk ${pet.name} · Pavement ~${pav} (est.) · Air quality unavailable`
+      : `Good to walk ${pet.name} · Pavement ~${pav} (est.)`;
+  }
+
+  function getCombinedWalkStatus(pet, safety, allergyResult, cur, feed = null, nowMs = Date.now()) {
+    const alert = getAlertWalkOverride(pet, nowMs, feed);
+    const forecastLevel = forecastWalkLevel(safety, allergyResult, cur);
+    const forecastMsg = forecastWalkMessage(pet, safety, allergyResult, cur);
+    if (!alert) {
+      return { level: forecastLevel, headline: forecastMsg, blocksGood: forecastLevel !== 'green', charlie: undefined };
+    }
+    if (alert.future || (alert.note && !alert.blocksGood)) {
+      const headline = forecastLevel === 'green' || forecastLevel === 'unknown'
+        ? `${forecastMsg} · ${alert.note}`
+        : `${forecastMsg} · ${alert.note}`;
+      return { level: forecastLevel === 'unknown' ? 'green' : forecastLevel, headline, blocksGood: forecastLevel === 'red' || forecastLevel === 'yellow', charlie: undefined, note: alert.note };
+    }
+    const alertLevel = alert.level === 'unknown' ? 'yellow' : alert.level;
+    const level = levelRank(forecastLevel) >= levelRank(alertLevel) ? forecastLevel : alertLevel;
+    let headline;
+    if (alert.blocksGood && levelRank(forecastLevel) > levelRank(alertLevel)) {
+      headline = `${forecastMsg} ${alert.headline}`;
+    } else if (alert.blocksGood && levelRank(forecastLevel) === levelRank(alertLevel) && forecastLevel === 'red' && alert.alert && alert.alert.rank >= 3) {
+      headline = `${alert.headline} Also: ${forecastMsg}`;
+    } else if (alert.blocksGood) {
+      headline = forecastLevel === 'red' || forecastLevel === 'yellow'
+        ? `${alert.headline} Also: ${forecastMsg}`
+        : alert.headline;
+    } else {
+      headline = forecastMsg;
+    }
+    return {
+      level: level === 'unknown' ? 'yellow' : level,
+      headline,
+      blocksGood: alert.blocksGood || forecastLevel === 'red' || forecastLevel === 'yellow',
+      charlie: alert.blocksGood ? alert.charlie : undefined,
+      alert
+    };
+  }
+
+  function scheduleAlertExpiryCheck() {
+    if (appState._alertExpiryTimer) clearTimeout(appState._alertExpiryTimer);
+    const alerts = (appState._alertFeed && appState._alertFeed.alerts) || [];
+    const now = Date.now();
+    let next = Infinity;
+    alerts.forEach((alert) => {
+      [alert.onset, alert.ends, alert.expires].forEach((stamp) => {
+        const ms = stamp ? new Date(stamp).getTime() : NaN;
+        if (!Number.isNaN(ms) && ms > now && ms < next) next = ms;
+      });
+      const onset = alert.onset ? new Date(alert.onset).getTime() : NaN;
+      if (!Number.isNaN(onset)) {
+        [60, 30, 15].forEach((mins) => {
+          const mark = onset - mins * 60000;
+          if (mark > now && mark < next) next = mark;
+        });
+      }
+    });
+    if (!Number.isFinite(next)) return;
+    appState._alertExpiryTimer = setTimeout(() => {
+      if (appState._alertFeed && appState._alertFeed.state === 'ready') {
+        const kept = appState._alertFeed.alerts.filter((alert) => alertIsInEffect(alert) || alertStartsLater(alert));
+        setAlertFeed('ready', kept, appState.location);
+        renderNwsAlerts(kept);
+        refreshWalkDisplaysForAlerts();
+        scheduleAlertExpiryCheck();
+      }
+    }, Math.min(Math.max(250, next - now + 250), 2147483647));
+  }
+
+  function refreshWalkDisplaysForAlerts() {
+    if (appState.weather) renderAllWeatherData(appState.weather);
+  }
+
+  async function loadNwsActiveAlerts(loc) {
+    if (!loc) return;
     if (appState._alertsAbortController) {
       try { appState._alertsAbortController.abort(); } catch (_) { /* ignore */ }
     }
+    const reqId = (appState._alertsReqSeq = (appState._alertsReqSeq || 0) + 1);
+    const samePlace = appState._alertFeed && appState._alertFeed.locationKey === alertLocationKey(loc);
+    const kept = samePlace
+      ? (appState._alertFeed.alerts || []).filter((alert) => alertIsInEffect(alert) || alertStartsLater(alert))
+      : [];
+    setAlertFeed(kept.length ? 'refreshing' : 'loading', kept, loc);
+    renderNwsAlerts(kept);
+    refreshWalkDisplaysForAlerts();
+
+    if (!isLikelyUsLocation(loc)) {
+      if (reqId !== appState._alertsReqSeq) return;
+      setAlertFeed('unsupported', [], loc);
+      renderNwsAlerts([]);
+      refreshWalkDisplaysForAlerts();
+      return;
+    }
+
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     appState._alertsAbortController = ctrl;
-    const reqId = (appState._alertsReqSeq = (appState._alertsReqSeq || 0) + 1);
+    const timeout = setTimeout(() => { if (ctrl) ctrl.abort(); }, 8000);
 
     try {
       const url = `https://api.weather.gov/alerts/active?point=${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`;
@@ -11277,15 +11721,34 @@ button:active,
       const res = await fetch(url, opts);
       if (reqId !== appState._alertsReqSeq) return;
       if (!res.ok) {
-        renderNwsAlerts([]);
+        const keptNow = kept.filter((alert) => alertIsInEffect(alert) || alertStartsLater(alert));
+        setAlertFeed('unavailable', keptNow, loc);
+        renderNwsAlerts(keptNow);
+        refreshWalkDisplaysForAlerts();
         return;
       }
       const data = await res.json();
       if (reqId !== appState._alertsReqSeq) return;
-      renderNwsAlerts(parseNwsAlerts(data));
+      if (!data || !Array.isArray(data.features)) {
+        const keptNow = kept.filter((alert) => alertIsInEffect(alert) || alertStartsLater(alert));
+        setAlertFeed('unavailable', keptNow, loc);
+        renderNwsAlerts(keptNow);
+        refreshWalkDisplaysForAlerts();
+        return;
+      }
+      const alerts = parseNwsAlerts(data);
+      setAlertFeed('ready', alerts, loc);
+      renderNwsAlerts(alerts);
+      refreshWalkDisplaysForAlerts();
+      scheduleAlertExpiryCheck();
     } catch (err) {
-      if (err && err.name === 'AbortError') return;
-      renderNwsAlerts([]);
+      if (reqId !== appState._alertsReqSeq) return;
+      const keptNow = kept.filter((alert) => alertIsInEffect(alert) || alertStartsLater(alert));
+      setAlertFeed('unavailable', keptNow, loc);
+      renderNwsAlerts(keptNow);
+      refreshWalkDisplaysForAlerts();
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
@@ -11672,7 +12135,9 @@ button:active,
     const packLine = Array.isArray(packVerdicts) && packVerdicts.length >= 2
       ? `\nPack Check: ${packVerdicts.map(v => `${v.name} (${v.tag})`).join(' · ')}`
       : '';
-    return `PawCast (${PAWCAST_VERSION}) — ${loc.name}\nAir: ${airVal} (Feels ${feelsVal}) · Pavement: ~${aspVal}\nWalk Check for ${pet.name}: ${safety.pawTitle} (${safety.pawPill})${packLine}\nBest Window: ${bestWindowLabel || 'See 24-Hr'}`;
+    const override = getCombinedWalkStatus(pet, safety, appState._lastAllergyResult, cur);
+    const walkLine = override.headline || `${safety.pawTitle} (${safety.pawPill})`;
+    return `PawCast (${PAWCAST_VERSION}) — ${loc.name}\nAir: ${airVal} (Feels ${feelsVal}) · Pavement: ~${aspVal}\nWalk Check for ${pet.name}: ${walkLine}${packLine}\nBest Window: ${override.blocksGood && override.level !== 'green' ? 'Wait' : (bestWindowLabel || 'See 24-Hr')}`;
   }
 
   async function handleCopyWalkBrief() {
@@ -11798,6 +12263,14 @@ button:active,
   }
 
   function charlieStateFor(safety, cur, allergyResult) {
+    const combined = getCombinedWalkStatus(getActiveDog(), safety, allergyResult, cur, appState._alertFeed || { state: 'ready', alerts: [] });
+    if (combined.level === 'red' || combined.level === 'yellow' || combined.blocksGood) {
+      if (safety && safety.surfaces && safety.surfaces.asphaltF >= 105) return 'heat';
+      if (cur && cur.weatherCode >= 95) return null;
+      if (cur && (cur.pop >= 50 || (cur.weatherCode >= 51 && cur.weatherCode <= 82))) return 'rain';
+      if (combined.charlie) return combined.charlie;
+      return null;
+    }
     if (cur && (cur.pop >= 50 || (cur.weatherCode >= 51 && cur.weatherCode <= 99))) return 'rain';
     const heatIsReason = safety && (
       safety.surfaces.asphaltF >= 105 ||
@@ -11851,7 +12324,7 @@ button:active,
     let safe = 0, caution = 0, alert = 0;
     hourly.slice(0, 24).forEach((h, idx) => {
       const saf = calculateDualSafetyIndex(h.tempC, h.humidity, h.windKmh, h.isDay, h.uv);
-      const worst = statusRank(saf.pawStatus) >= statusRank(saf.heatStatus) ? saf.pawStatus : saf.heatStatus;
+      const worst = hourWalkLevel(h, idx);
       const word = worst === 'red' ? 'Alert' : worst === 'yellow' ? 'Caution' : 'Safe';
       if (word === 'Safe') safe += 1;
       else if (word === 'Caution') caution += 1;
@@ -11884,6 +12357,10 @@ button:active,
     if (dog.allergy === 'sensitive' && allergyResult && allergyResult.profile && allergyResult.profile.maxScore >= 3.5) {
       items.push({ title: 'Paw wipe kit', copy: `${dog.name} is allergy-sensitive. Wipe paws and coat after grass or pollen exposure.` });
     }
+    const gearStatus = getCombinedWalkStatus(dog, safety, allergyResult, appState.weather && appState.weather.current);
+    if (gearStatus.blocksGood && gearStatus.level !== 'green') {
+      items.unshift({ title: 'Follow the alert', copy: gearStatus.headline });
+    }
     if (!items.length) items.push({ title: 'Standard walk kit', copy: `Water, leash, and a 7-second pavement check are enough for ${dog.name} right now.` });
     return items;
   }
@@ -11896,7 +12373,12 @@ button:active,
     const active = getActiveDog();
     cards.innerHTML = appState.dogs.map((dog) => {
       const saf = cur ? calculateDualSafetyIndex(cur.tempC, cur.humidity, cur.windKmh, cur.isDay, cur.uv, dog) : null;
-      const status = saf ? saf.pawPill : 'Waiting';
+      const alertOverride = getCombinedWalkStatus(dog, saf, allergyResult, cur);
+      const status = saf && (saf.pawStatus === 'red' || saf.heatStatus === 'red')
+        ? saf.pawPill
+        : (alertOverride.blocksGood && alertOverride.level !== 'green'
+          ? (alertOverride.level === 'red' ? 'Alert' : 'Caution')
+          : (saf ? saf.pawPill : 'Waiting'));
       return `<button type="button" class="pack-profile-card ${dog.id === active.id ? 'is-active' : ''}" data-pack-card-id="${escapeHtml(dog.id)}" role="listitem">
         <strong>${escapeHtml(dog.name)}</strong>
         <p>${escapeHtml(status)}</p>
@@ -11944,22 +12426,32 @@ button:active,
     setCharlieSprite(document.getElementById('charlie-radar-sprite'), 'rain');
 
     const dial = pawDialState(safety);
+    const dialStatus = getCombinedWalkStatus(pet, safety, allergyResult, cur);
     const needle = document.getElementById('paw-dial-needle');
     const dialLabel = document.getElementById('paw-dial-label');
     if (needle) needle.setAttribute('transform', `rotate(${dial.angle} 100 100)`);
-    if (dialLabel) dialLabel.textContent = dial.label;
+    if (dialLabel) dialLabel.textContent = dialStatus.blocksGood && dialStatus.level !== 'green' && /^Safe/.test(dial.label)
+      ? dialStatus.headline
+      : dial.label;
 
     const aspStatus = document.getElementById('atlas-asphalt-status');
     const lawnStatus = document.getElementById('atlas-lawn-status');
     if (aspStatus && safety) {
-      aspStatus.textContent = safety.surfaces.asphaltF >= 125 ? 'Burn risk' : safety.surfaces.asphaltF >= 105 ? 'Caution' : safety.tempF < 32 ? 'Cold watch' : 'Paw safe';
+      const alertOverride = getCombinedWalkStatus(pet, safety, allergyResult, cur);
+      const pavementText = safety.surfaces.asphaltF >= 125 ? 'Burn risk' : safety.surfaces.asphaltF >= 105 ? 'Caution' : safety.tempF < 32 ? 'Cold watch' : 'Paw safe';
+      aspStatus.textContent = alertOverride.blocksGood && safety.surfaces.asphaltF < 125 && alertOverride.level !== 'green'
+        ? (alertOverride.level === 'red' ? 'Alert' : 'Check alert')
+        : pavementText;
     }
     if (lawnStatus && safety) {
       lawnStatus.textContent = safety.surfaces.grassF < 32 ? 'Cold lawn' : 'Lawn cooler than asphalt';
     }
     const compare = document.getElementById('atlas-compare-copy');
     if (compare && safety) {
-      compare.textContent = `Asphalt ~${fmtTempF(safety.surfaces.asphaltF, true)} versus lawn ~${fmtTempF(safety.surfaces.grassF, true)}. Prefer the cooler surface for ${pet.name}.`;
+      const compareStatus = getCombinedWalkStatus(pet, safety, allergyResult, cur);
+      compare.textContent = compareStatus.blocksGood && compareStatus.level !== 'green'
+        ? compareStatus.headline
+        : `Asphalt ~${fmtTempF(safety.surfaces.asphaltF, true)} versus lawn ~${fmtTempF(safety.surfaces.grassF, true)}. Prefer the cooler surface for ${pet.name}.`;
     }
 
     const setTxt = (id, val) => { const n = document.getElementById(id); if (n) n.textContent = val; };
@@ -11974,12 +12466,20 @@ button:active,
     }
 
     const bestEl = document.getElementById('walk-plan-best');
-    if (bestEl) bestEl.textContent = `Best time: ${bestWindowLabel || '—'}`;
+    const alertOverride = getCombinedWalkStatus(pet, safety, allergyResult, cur);
+    if (bestEl) bestEl.textContent = alertOverride.blocksGood && alertOverride.level !== 'green'
+      ? `Best time: wait · ${alertOverride.headline}`
+      : (alertOverride.note ? `Best time: ${bestWindowLabel || '—'} · ${alertOverride.note}` : `Best time: ${bestWindowLabel || '—'}`);
     if (data && data.hourly) {
       document.querySelectorAll('.walk-dur-btn').forEach((btn) => {
         const mins = parseInt(btn.dataset.mins, 10) || 30;
         const res = evaluateWalkDurationOutlook(mins, cur, data.hourly, data.daily[0] && data.daily[0].sunset, pet);
-        const word = res.level === 'red' ? 'Alert' : res.level === 'yellow' ? 'Caution' : 'Safe';
+        const alertOverride = getCombinedWalkStatus(pet, safety, allergyResult, cur);
+        const durationAlert = walkDurationAlertLevel(mins);
+        const word = res.level === 'red' || durationAlert.level === 'red' ? 'Alert'
+          : (!durationAlert.carefree || durationAlert.level === 'yellow' || (alertOverride.blocksGood && alertOverride.level !== 'green' && durationAlert.level !== 'green')
+            ? 'Caution'
+            : (res.level === 'yellow' ? 'Caution' : 'Safe'));
         btn.textContent = `${mins} min · ${word}`;
       });
     }
@@ -11987,7 +12487,12 @@ button:active,
     if (legend && data && data.hourly) {
       const bits = [15, 30, 60].map((mins) => {
         const res = evaluateWalkDurationOutlook(mins, cur, data.hourly, data.daily[0] && data.daily[0].sunset, pet);
-        const word = res.level === 'red' ? 'Alert' : res.level === 'yellow' ? 'Caution' : 'Safe';
+        const legendOverride = getCombinedWalkStatus(pet, safety, allergyResult, cur);
+        const durationAlert = walkDurationAlertLevel(mins);
+        const word = res.level === 'red' || durationAlert.level === 'red' ? 'Alert'
+          : (!durationAlert.carefree || durationAlert.level === 'yellow' || (legendOverride.blocksGood && legendOverride.level !== 'green' && durationAlert.level !== 'green')
+            ? 'Caution'
+            : (res.level === 'yellow' ? 'Caution' : 'Safe'));
         return `${mins} min: ${word}`;
       });
       legend.textContent = bits.join(' · ');
@@ -12022,11 +12527,16 @@ button:active,
       : rain.minutes
         ? `Incoming rain in about ${rain.minutes} minutes. A short walk may still fit if surfaces are safe.`
         : 'No 50% rain hour is showing in the next day. Still check radar for nearby cells.';
+    const radarOverride = getCombinedWalkStatus(pet, safety, allergyResult, cur);
+    if (radarSpeech && radarOverride && radarOverride.blocksGood && radarOverride.level !== 'green') {
+      radarSpeech.textContent = radarOverride.headline;
+    }
     const qwTitle = document.getElementById('quick-walk-title');
     const qwCopy = document.getElementById('quick-walk-copy');
     if (qwTitle && qwCopy && safety) {
       const rainSoon = rain.minutes !== null && rain.minutes <= 60;
-      const surfaceOk = safety.pawStatus === 'green' && safety.heatStatus !== 'red';
+      const alertOverride = getCombinedWalkStatus(pet, safety, allergyResult, cur);
+      const surfaceOk = !(alertOverride && alertOverride.blocksGood && alertOverride.level !== 'green') && safety.pawStatus === 'green' && safety.heatStatus !== 'red';
       if (rainSoon && surfaceOk) {
         qwTitle.textContent = 'Quick walk: go now';
         qwCopy.textContent = `A 15-minute route on grass looks workable before rain. Surfaces: ${safety.pawPill}.`;
@@ -12037,33 +12547,23 @@ button:active,
         qwTitle.textContent = 'Quick walk: conditions look steady';
         qwCopy.textContent = rain.detail;
       }
+      if (alertOverride && alertOverride.blocksGood) {
+        qwTitle.textContent = 'Quick walk: wait';
+        qwCopy.textContent = alertOverride.headline;
+      }
     }
   }
 
 
-  function formatWalkIndicator(pet, safety, allergyResult, cur) {
-    if (!pet || !safety) return 'No data · Walk conditions unavailable';
-    const pav = fmtTempF(safety.surfaces.asphaltF, true);
-    const air = fmtTempF(safety.tempF, true);
-    const aqi = allergyResult && allergyResult.profile ? allergyResult.profile.usAqi : null;
-    const aqiMissing = !(allergyResult && allergyResult.profile && allergyResult.profile.hasLiveAqi);
-    const code = cur && typeof cur.weatherCode === 'number' ? cur.weatherCode : 0;
-    const pop = cur && typeof cur.pop === 'number' ? cur.pop : 0;
-    const storm = code >= 95;
-    const raining = pop >= 50 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82);
+  function formatWalkIndicator(pet, safety, allergyResult, cur, feed = null) {
+    return getCombinedWalkStatus(pet, safety, allergyResult, cur, feed).headline;
+  }
 
-    if (storm) return `Storm nearby · Keep ${pet.name} inside until it passes`;
-    if (safety.surfaces.asphaltF >= 125) return `Too hot to walk ${pet.name} · Pavement ~${pav} (est.). Use grass or shade.`;
-    if (safety.tempF < 20) return `Too cold to walk ${pet.name} · Air ${air}. Use booties and keep it short.`;
-    if (safety.heatStatus === 'red') return `Too hot for ${pet.name} · Air ${air}. Keep the walk short, shaded, and bring water.`;
-    if (safety.pawStatus === 'red') return `Unsafe ground for ${pet.name} · Pavement ~${pav} (est.). Stay off the pavement.`;
-    if (aqi !== null && aqi >= 101) return `Air is unhealthy for ${pet.name} · AQI ${aqi}. Keep the walk short.`;
-    if (safety.surfaces.asphaltF >= 105) return `Pavement is warm for ${pet.name} · ~${pav} (est.). Walk on grass.`;
-    if (safety.tempF < 32) return `Cold ground for ${pet.name} · Air ${air}. Wipe paws after the walk.`;
-    if (safety.heatStatus === 'yellow') return `Warm for ${pet.name} · Air ${air}. Bring water.`;
-    if (raining) return `Rain for ${pet.name} · ${pop}% chance. Expect wet paws.`;
-    if (aqiMissing) return `Good to walk ${pet.name} · Pavement ~${pav} (est.) · Air quality unavailable`;
-    return `Good to walk ${pet.name} · Pavement ~${pav} (est.)`;
+  function announceWalkStatus(text) {
+    if (!text || text === appState._lastAnnouncedWalk) return;
+    appState._lastAnnouncedWalk = text;
+    const live = document.getElementById('walk-status-live');
+    if (live) live.textContent = text;
   }
 
   function renderHourlyPreview(hourly) {
@@ -12226,6 +12726,15 @@ button:active,
       computeSolarDaylightMetrics,
       buildWalkBriefText,
       parseNwsAlerts,
+      getAlertWalkOverride,
+      getCombinedWalkStatus,
+      alertIsInEffect,
+      alertActionFor,
+      alertUpcomingActionFor,
+      alertOverlapsWalk,
+      walkDurationAlertLevel,
+      alertStartsWithin,
+      hourWalkLevel,
       evaluateWalkDurationOutlook,
       charlieStateFor,
       formatWalkIndicator,

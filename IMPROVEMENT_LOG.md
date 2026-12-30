@@ -1,5 +1,23 @@
 # PawCast — Recursive Self-Improvement Log
 
+## v6.1.2 — Upcoming alerts and leftover safe wording (2026-12-30)
+
+- Treated a walk as unsafe when an official alert starts before that walk would end. Severe or Extreme alerts are red; other alerts are yellow.
+- Dropped **Good to walk**, **NOW**, and happy Charlie when any alert starts within 60 minutes, including a 15-minute walk that finishes before the start.
+- Kept an alert more than 60 minutes away as a note on today's normal status, and stopped best time from recommending a window that overlaps an alert.
+- Updated the display at the 60, 30, and 15 minute marks before an alert starts, not only at onset.
+- Made the 24-hour chart, hour inspector, air panel, details tip, heat card, paw labels, and radar note follow the shared walk status. Only hours an alert covers change.
+- Kept temperature thresholds and safety math unchanged.
+
+## v6.1.1 — Official alerts override walk advice (2026-12-30)
+
+- Made active NWS alerts override the walk indicator, walk plan, best time, quick-walk card, paw badge, pack cards, copied brief, hourly labels, and Charlie's happy pose.
+- Treated a failed or malformed alerts response as unavailable, not as all clear. Locations outside the US say official alerts are not covered.
+- Kept temperature thresholds and safety math unchanged.
+- Matched walk-indicator color, Charlie, walk plan, best time, badge, quick-walk card, pack cards, and the current-hour label to thunderstorms and unhealthy air. A warning is never green, and happy Charlie stays hidden beside it.
+- Kept an active warning on screen if a same-city alert refresh fails, with a last-known time. A later alert does not block today's walk.
+- Put the forecast error and cached-data banners in normal page flow so they no longer cover the current-weather card, including at 320 px. A missing forecast stays unavailable.
+
 ## v6.1.0 — Weather first (2026-12-30)
 
 - Reordered Overview so current conditions, hourly, and 7-day forecast come before one walk indicator.
