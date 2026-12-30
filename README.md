@@ -1,24 +1,25 @@
-# PawCast — Professor Charlie’s Dog-Walk Weather Desk
+# PawCast — Weather and Dog-Walk Forecast
 
 ![PawCast Logo](logo-96.webp)
 
-**PawCast** (`v6.0.0`) is a zero-build weather and dog-walk app hosted by Professor Charlie. It keeps the existing Open-Meteo, NOAA, CAMS, RainViewer, and Netlify ATIS data engine, and puts the walk decision on the main stage: asphalt versus lawn, the 7-second paw test, a 15/30/60-minute Walk Plan, and pack-specific gear advice.
+**PawCast** (`v6.1.0`) is a zero-build weather and dog-walk app. It leads with the forecast, then one walk indicator, then asphalt versus lawn, a 15/30/60-minute Walk Plan, and pack-specific gear advice. The Open-Meteo, NOAA, CAMS, RainViewer, and Netlify ATIS data engine is unchanged.
 
 Live site: [https://pawcast-xm.netlify.app/](https://pawcast-xm.netlify.app/). That Netlify site is **not** linked to this GitHub repository, so merging a pull request does **not** publish. A manual deploy is required. See [Deployment](#deployment).
 
 ---
 
-## What v6 actually shows
+## What v6.1 shows
 
-- **Professor Charlie** hosts Overview, Pack, Air & Pollen, and Radar & ATIS. His speech and every number stay in HTML.
+- **Weather first.** Current conditions, the next few hours, and the 7-day forecast appear before the walk indicator.
+- **One walk indicator.** Example: `Good to walk Max · Pavement ~53°F (est.)`. Severe heat or pavement is stated in words. Missing weather says walk conditions are unavailable.
 - **First-run location prompt.** A new browser is asked to use location or search for a city. PawCast does not silently open on New York.
-- **Overview centerpiece.** Asphalt vs lawn estimates, a 7-second paw-test dial, **15 min / 30 min / 60 min** Walk Plan, and a 24-hour walk-safety timeline labeled Safe, Caution, or Alert.
-- **Pack Profile & Walk Gear Deck.** The **Pack** tab shows each dog’s size, coat, snout, age, and allergy traits, and those traits change gear advice.
-- **Air & Pollen sniff lab.** AQI gauges, four pollen/mold jars, and paw-care cards.
-- **Radar & ATIS.** RainViewer radar, a rain countdown, and the airport ATIS/METAR panel on the same tab.
-- **Offline shell.** The service worker caches the app, logo, and Charlie sprites. Recent city readings stay available for 6 hours with a timestamped cached-reading notice.
+- **Walk details.** Asphalt versus lawn estimates, the 7-second hand test, and a **15 / 30 / 60 min** Walk Plan sit below the forecast.
+- **Pack.** Each dog’s size, coat, snout, age, and allergy traits change gear advice.
+- **Air & Pollen** and **Radar & ATIS** stay below the forecast.
+- **Offline shell.** The service worker caches the app and logo. Recent city readings stay available for 6 hours with a timestamped cached-reading notice.
+- **Charlie stays below the forecast.** A small drawing may sit beside the walk indicator only when it does not repeat that indicator. Pack, Air & Pollen, Radar & ATIS, and the first-run screen keep their Charlie drawings. The asphalt scene has no Charlie. `charlie-caution.webp` is retired.
 
-Jump tabs: **Overview**, **7-Day**, **24-Hour**, **Pack**, **Air & Pollen**, **Radar & ATIS**, **Details**.
+Jump tabs: **Overview**, **7-Day**, **24-Hour**, **Radar & ATIS**, **Air & Pollen**, **Pack**, **Details**. Overview returns to the top of the page.
 
 ## Screenshots
 
@@ -65,7 +66,7 @@ python3 build_single_html.py
 node tests/core.test.js
 ```
 
-Open `pawcast.html` directly if you need a portable copy. Rebuild it after editing `weather.html`, `styles.css`, `app.js`, or the Charlie sprites.
+Open `pawcast.html` directly if you need a portable copy. Rebuild it after editing `weather.html`, `styles.css`, or `app.js`.
 
 ---
 
@@ -135,7 +136,7 @@ Upload **`site/`** as the publish directory and **`netlify/functions/`** as the 
 pawcast/
 ├── weather.html             # Source application page
 ├── styles.css               # Design system and v6 layout
-├── app.js                   # Data engine, walk models, radar, ATIS, Charlie desk
+├── app.js                   # Data engine, walk models, radar, and ATIS
 ├── sw.js                    # Network-first service worker
 ├── pawcast.html             # Generated single-file bundle
 ├── build_single_html.py     # Bundle builder
@@ -144,7 +145,7 @@ pawcast/
 ├── netlify/functions/atis.mjs
 ├── scripts/prepare_site.py  # Copies runtime files into site/
 ├── logo-96.webp
-├── assets/charlie/          # Transparent Charlie sprites
+├── assets/charlie/          # happy, heat, rain, and sniff sprites
 ├── HELP.md
 └── docs/
     ├── PROJECT_FACTS.md
@@ -153,19 +154,11 @@ pawcast/
 
 ---
 
-## Professor Charlie sprite drop-in
+## Charlie drawings
 
-Replace these transparent WebP files with Freepik LoRA art (`@professorcharlie`). Keep the filenames. Do not bake labels or numbers into the art.
+Four sprites remain: `charlie-happy.webp`, `charlie-heat.webp`, `charlie-rain.webp`, and `charlie-sniff.webp`. The caution sprite with brown shoes is removed and must not be restored.
 
-| File | State | Current size |
-| :--- | :--- | :--- |
-| `assets/charlie/charlie-happy.webp` | All clear / golden walk | 224×420, 19 KB |
-| `assets/charlie/charlie-caution.webp` | Warm pavement or mixed caution | 280×404, 20 KB |
-| `assets/charlie/charlie-heat.webp` | Asphalt at or above 105°F, or heat alert | 260×420, 24 KB |
-| `assets/charlie/charlie-rain.webp` | Rain, radar, or ATIS desk | 267×420, 22 KB |
-| `assets/charlie/charlie-sniff.webp` | Elevated pollen or mold | 264×420, 25 KB |
-
-Aim for about 280×420 and under 40 KB each. After replacing files, run `python3 build_single_html.py`.
+Overview shows a small Charlie beside the walk indicator only when the drawing matches the state and does not repeat the indicator text. A caution that is not caused by heat shows the indicator text with no Charlie image. Heat uses `charlie-heat.webp` only when heat is the reason. Pack, Air & Pollen, Radar & ATIS, and first-run keep their drawings. The asphalt versus lawn comparison has no Charlie.
 
 ---
 

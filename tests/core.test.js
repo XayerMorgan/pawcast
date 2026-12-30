@@ -314,7 +314,7 @@ test('buildWalkBriefText: formats crisp shareable brief with pack verdicts', () 
     'NOW',
     'imperial'
   );
-  assert.ok(txt.includes('PawCast (v6.0.0) — New York'));
+  assert.ok(txt.includes('PawCast (v6.1.0) — New York'));
   assert.ok(txt.includes('Pack Check: Max (Good) · Bella (Coat Advised)'));
   assert.ok(txt.includes('Best Window: NOW'));
 });
@@ -358,6 +358,14 @@ test('evaluateWalkDurationOutlook: flags sunset crossing, rising rain & hot asph
   const hot60 = api.evaluateWalkDurationOutlook(60, baseCur, hotHourly, null, pet, new Date('2026-12-20T12:00:00'));
   assert.equal(hot60.level, 'red');
   assert.ok(hot60.text.includes('burn risk'));
+});
+
+test('Charlie state uses heat art only for heat and hides art for other caution', () => {
+  const petCur = { pop: 0, weatherCode: 0 };
+  assert.equal(api.charlieStateFor({ tempF: 70, pawStatus: 'green', heatStatus: 'green', surfaces: { asphaltF: 78 } }, petCur, null), 'happy');
+  assert.equal(api.charlieStateFor({ tempF: 92, pawStatus: 'yellow', heatStatus: 'green', surfaces: { asphaltF: 112 } }, petCur, null), 'heat');
+  assert.equal(api.charlieStateFor({ tempF: 40, pawStatus: 'yellow', heatStatus: 'green', surfaces: { asphaltF: 42 } }, petCur, null), null);
+  assert.equal(api.charlieStateFor({ tempF: 60, pawStatus: 'green', heatStatus: 'green', surfaces: { asphaltF: 64 } }, { pop: 70, weatherCode: 61 }, null), 'rain');
 });
 
 test('v6 helpers: rain countdown, paw dial, and gear stay honest with missing data', () => {

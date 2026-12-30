@@ -1,5 +1,13 @@
 # PawCast — Recursive Self-Improvement Log
 
+## v6.1.0 — Weather first (2026-12-30)
+
+- Reordered Overview so current conditions, hourly, and 7-day forecast come before one walk indicator.
+- Removed only the off-model caution Charlie. Happy, heat, rain, and sniff drawings stay on first-run, Pack, Air & Pollen, and Radar & ATIS. Overview may show a small Charlie beside the walk indicator, below the forecast, and hides him when a caution is not caused by heat.
+- Compacted the header, moved saved cities into the search menu, and moved dog switching into one header menu.
+- Merged repeated safety displays, the paw-test dial, the thermal scale, and the extra walk-safety timeline.
+- Fixed direct `#section-forecast` links so the forecast lands below the sticky nav and 7-Day stays active.
+
 ## v6.0.0 — Professor Charlie walk desk (2026-12-30)
 
 - Hosted every major view with Professor Charlie sprites and HTML speech, keeping weather numbers out of the art.
