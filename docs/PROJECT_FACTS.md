@@ -33,7 +33,7 @@ This document records the architecture, data sources, formulas, storage, and dep
 | `styles.css` | ~103 KB (4,774 lines) | Type scale, v6 layout, reduced-motion rules |
 | `app.js` | Telemetry, pavement/heat/allergy models, radar, ATIS, walk indicator |
 | `pawcast.html` | Generated single-file bundle |
-| `sw.js` | Network-first shell cache `pawcast-shell-v14` |
+| `sw.js` | Network-first shell cache `pawcast-shell-v15` |
 | `logo-96.webp` | 1.5 KB | 96×96 header mark, precached |
 | `assets/charlie/*.webp` | ~19–25 KB each | happy, heat, rain, and sniff sprites; caution sprite removed |
 | `field_station_day.webp` | ~106 KB | Day hero backdrop |

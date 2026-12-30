@@ -656,6 +656,7 @@ code {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   background: rgba(56, 189, 248, 0.12);
   border: 1px solid rgba(56, 189, 248, 0.4);
@@ -4359,11 +4360,15 @@ button:active,
 .top-weekly-almanac-block { margin-top: 0; }
 .instrument-deck { position: relative; }
 #weather-status-banner {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
+  position: relative;
   z-index: 6;
+  margin: 0 0 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#weather-status-banner #weather-status-text {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 #weather-status-banner.hidden {
   display: none;

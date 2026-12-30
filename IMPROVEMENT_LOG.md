@@ -5,6 +5,9 @@
 - Made active NWS alerts override the walk indicator, walk plan, best time, quick-walk card, paw badge, pack cards, copied brief, hourly labels, and Charlie's happy pose.
 - Treated a failed or malformed alerts response as unavailable, not as all clear. Locations outside the US say official alerts are not covered.
 - Kept temperature thresholds and safety math unchanged.
+- Matched walk-indicator color, Charlie, walk plan, best time, badge, quick-walk card, pack cards, and the current-hour label to thunderstorms and unhealthy air. A warning is never green, and happy Charlie stays hidden beside it.
+- Kept an active warning on screen if a same-city alert refresh fails, with a last-known time. A later alert does not block today's walk.
+- Put the forecast error and cached-data banners in normal page flow so they no longer cover the current-weather card, including at 320 px. A missing forecast stays unavailable.
 
 ## v6.1.0 — Weather first (2026-12-30)
 

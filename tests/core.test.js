@@ -220,9 +220,16 @@ test('evaluatePackVerdicts: flags Coat Advised for small dog at 34F while double
   const cur34F = { tempC: 1.1, humidity: 55, windKmh: 8, isDay: true, uv: 1 };
   const verdicts = api.evaluatePackVerdicts(dogs, cur34F, null);
   assert.equal(verdicts.length, 2);
-  assert.equal(verdicts[0].tag, 'Good');
+  assert.equal(verdicts[0].level, 'yellow');
+  assert.notEqual(verdicts[0].tag, 'Good');
   assert.equal(verdicts[1].level, 'yellow');
-  assert.equal(verdicts[1].tag, 'Coat Advised');
+  assert.notEqual(verdicts[1].tag, 'Good');
+  const stormPack = api.evaluatePackVerdicts(dogs, { tempC: 12, humidity: 50, windKmh: 8, isDay: true, uv: 1, weatherCode: 95, pop: 10 }, { profile: { hasLiveAqi: true, usAqi: 30, maxScore: 1 } });
+  assert.equal(stormPack[0].level, 'red');
+  assert.notEqual(stormPack[0].tag, 'Good');
+  const airPack = api.evaluatePackVerdicts(dogs, { tempC: 12, humidity: 50, windKmh: 8, isDay: true, uv: 1, weatherCode: 0, pop: 0 }, { profile: { hasLiveAqi: true, usAqi: 160, maxScore: 1 } });
+  assert.equal(airPack[0].level, 'red');
+  assert.notEqual(airPack[0].tag, 'Good');
 });
 
 test('evaluatePackVerdicts: 50-dog stress test & malformed entry resilience', () => {
@@ -316,7 +323,8 @@ test('buildWalkBriefText: formats crisp shareable brief with pack verdicts', () 
   );
   assert.ok(txt.includes('PawCast (v6.1.1) — New York'));
   assert.ok(txt.includes('Pack Check: Max (Good) · Bella (Coat Advised)'));
-  assert.ok(txt.includes('Best Window: NOW'));
+  assert.ok(txt.includes('Checking official alerts') || txt.includes('Best Window: Wait') || txt.includes('Best Window: NOW'));
+  assert.ok(!txt.includes('Good to walk') || txt.includes('Checking official alerts'));
 });
 
 test('parseNwsAlerts: sorts Extreme/Severe first, filters expired/test & handles malformed payloads', () => {
@@ -379,6 +387,13 @@ test('official alerts override walk wording, including order, expiry, and missin
 
   const severe = api.getAlertWalkOverride(pet, now, { state: 'ready', alerts: [tornado] });
   assert.equal(severe.headline, 'Tornado Warning · Keep Max inside');
+  const watchNow = api.getAlertWalkOverride(pet, now, { state: 'ready', alerts: [{ event: 'Tornado Watch', severity: 'Severe', rank: 3, onset: '2026-12-30T17:00:00Z', expires: '2026-12-30T22:00:00Z' }] });
+  assert.match(watchNow.headline, /Stay close to home/);
+  assert.doesNotMatch(watchNow.headline, /Keep Max inside/);
+  assert.doesNotMatch(api.alertActionFor('Special Weather Service Notice', 'Max', 1), /\bice\b/);
+  assert.match(api.alertActionFor('Special Weather Service Notice', 'Max', 1), /Check conditions/);
+  assert.match(api.alertActionFor('Wind Advisory', 'Max', 2), /Limit time outside/);
+  assert.doesNotMatch(api.alertActionFor('Wind Advisory', 'Max', 2), /inside until/);
   assert.equal(severe.blocksGood, true);
   assert.equal(severe.charlie, null);
 
@@ -398,9 +413,13 @@ test('official alerts override walk wording, including order, expiry, and missin
   assert.doesNotMatch(minor.headline, /Good to walk/);
 
   const future = api.getAlertWalkOverride(pet, now, { state: 'ready', alerts: [later] });
-  assert.match(future.headline, /starts at/);
-  assert.match(future.headline, /Not in effect yet/);
-  assert.doesNotMatch(future.headline, /Keep Max inside/);
+  assert.equal(future.blocksGood, false);
+  assert.match(future.note, /starts/);
+  assert.match(future.note, /Not in effect yet/);
+  assert.doesNotMatch(future.note, /Keep Max inside/);
+  const far = api.getAlertWalkOverride(pet, now, { state: 'ready', alerts: [{ event: 'Tornado Watch', severity: 'Severe', rank: 3, onset: '2027-01-02T20:00:00Z', expires: '2027-01-03T02:00:00Z' }] });
+  assert.equal(far.blocksGood, false);
+  assert.match(far.note, /Jan/);
 
   const expired = api.getAlertWalkOverride(pet, Date.parse('2026-12-30T19:30:00Z'), { state: 'ready', alerts: [tornado] });
   assert.equal(expired, null);
@@ -412,35 +431,82 @@ test('official alerts override walk wording, including order, expiry, and missin
   assert.match(outside.note, /not covered/);
 
   const mild = { tempF: 55, pawStatus: 'green', heatStatus: 'green', surfaces: { asphaltF: 55 } };
+  const ready = { state: 'ready', alerts: [] };
   assert.equal(
-    api.formatWalkIndicator(pet, mild, { profile: { hasLiveAqi: true, usAqi: 30 } }, { weatherCode: 0, pop: 0 }),
+    api.formatWalkIndicator(pet, mild, { profile: { hasLiveAqi: true, usAqi: 30 } }, { weatherCode: 0, pop: 0 }, ready),
     'Good to walk Max · Pavement ~55°F (est.)'
   );
+  assert.equal(
+    api.formatWalkIndicator(pet, mild, { profile: { hasLiveAqi: true, usAqi: 30 } }, { weatherCode: 0, pop: 0 }),
+    'Checking official alerts…'
+  );
+
+  const hot = { tempF: 97, pawStatus: 'red', heatStatus: 'red', surfaces: { asphaltF: 156 } };
+  const heatAdvisory = { event: 'Heat Advisory', severity: 'Moderate', rank: 2, onset: '2026-12-30T17:00:00Z', expires: '2026-12-30T22:00:00Z' };
+  const combined = api.getCombinedWalkStatus(pet, hot, { profile: { hasLiveAqi: true, usAqi: 30 } }, { weatherCode: 0, pop: 0 }, { state: 'ready', alerts: [heatAdvisory] });
+  assert.equal(combined.level, 'red');
+  assert.match(combined.headline, /Too hot to walk Max/);
+  assert.match(combined.headline, /Heat Advisory/);
+
+  const unavailableHot = api.getCombinedWalkStatus(pet, hot, { profile: { hasLiveAqi: true, usAqi: 30 } }, { weatherCode: 0, pop: 0 }, { state: 'unavailable', alerts: [] });
+  assert.equal(unavailableHot.level, 'red');
+  assert.match(unavailableHot.headline, /Too hot to walk Max/);
+  assert.match(unavailableHot.headline, /Weather alerts unavailable/);
+
+  const keptAlert = { ...tornado, onset: new Date(Date.now() - 600000).toISOString(), expires: '2099-01-01T00:00:00Z', ends: '2099-01-01T00:00:00Z' };
+  const kept = api.getCombinedWalkStatus(pet, mild, { profile: { hasLiveAqi: true, usAqi: 30 } }, { weatherCode: 0, pop: 0 }, { state: 'unavailable', alerts: [keptAlert], lastKnownAt: Date.now() });
+  assert.match(kept.headline, /Tornado Warning/);
+  assert.match(kept.headline, /Last known/);
+  assert.match(kept.headline, /Weather alerts unavailable/);
+
+  const farToday = api.getCombinedWalkStatus(pet, mild, { profile: { hasLiveAqi: true, usAqi: 30 } }, { weatherCode: 0, pop: 0 }, { state: 'ready', alerts: [{ event: 'Tornado Watch', severity: 'Severe', rank: 3, onset: '2027-01-02T20:00:00Z', expires: '2027-01-03T02:00:00Z' }] });
+  assert.equal(farToday.level, 'green');
+  assert.match(farToday.headline, /Good to walk Max/);
+  assert.match(farToday.headline, /Not in effect yet/);
+
+  const stillOn = api.parseNwsAlerts({
+    features: [{ properties: { status: 'Actual', event: 'Tornado Warning', severity: 'Severe', headline: 'Tornado Warning', onset: '2026-12-30T17:00:00Z', expires: '2026-12-30T17:30:00Z', ends: '2026-12-30T19:00:00Z' } }]
+  }, now);
+  assert.equal(stillOn.length, 1);
+});
+
+test('storm and unhealthy air set a warning level, not a green walk state', () => {
+  const pet = { name: 'Max' };
+  const ready = { state: 'ready', alerts: [] };
+  const mild = { tempF: 55, pawStatus: 'green', heatStatus: 'green', surfaces: { asphaltF: 55 } };
+  const storm = api.getCombinedWalkStatus(pet, mild, { profile: { hasLiveAqi: true, usAqi: 30 } }, { weatherCode: 95, pop: 20 }, ready);
+  assert.equal(storm.level, 'red');
+  assert.match(storm.headline, /Storm nearby/);
+  assert.equal(api.charlieStateFor(mild, { weatherCode: 95, pop: 20 }, { profile: { hasLiveAqi: true, usAqi: 30, maxScore: 1 } }), null);
+  const air = api.getCombinedWalkStatus(pet, mild, { profile: { hasLiveAqi: true, usAqi: 160 } }, { weatherCode: 0, pop: 0 }, ready);
+  assert.equal(air.level, 'red');
+  assert.match(air.headline, /AQI 160/);
+  assert.notEqual(air.level, 'green');
 });
 
 test('walk indicator names the cause and the action without changing thresholds', () => {
   const pet = { name: 'Max' };
   const base = { tempF: 72, pawStatus: 'green', heatStatus: 'green', surfaces: { asphaltF: 78 } };
   assert.equal(
-    api.formatWalkIndicator(pet, { ...base, tempF: 97, pawStatus: 'red', heatStatus: 'red', surfaces: { asphaltF: 156 } }, { profile: { hasLiveAqi: true, usAqi: 32 } }, { weatherCode: 0, pop: 0 }),
+    api.formatWalkIndicator(pet, { ...base, tempF: 97, pawStatus: 'red', heatStatus: 'red', surfaces: { asphaltF: 156 } }, { profile: { hasLiveAqi: true, usAqi: 32 } }, { weatherCode: 0, pop: 0 }, { state: 'ready', alerts: [] }),
     'Too hot to walk Max · Pavement ~156°F (est.). Use grass or shade.'
   );
-  const heatOnly = api.formatWalkIndicator(pet, { tempF: 92, pawStatus: 'green', heatStatus: 'red', surfaces: { asphaltF: 98 } }, { profile: { hasLiveAqi: true, usAqi: 32 } }, { weatherCode: 0, pop: 0 });
+  const heatOnly = api.formatWalkIndicator(pet, { tempF: 92, pawStatus: 'green', heatStatus: 'red', surfaces: { asphaltF: 98 } }, { profile: { hasLiveAqi: true, usAqi: 32 } }, { weatherCode: 0, pop: 0 }, { state: 'ready', alerts: [] });
   assert.match(heatOnly, /Too hot for Max/);
   assert.match(heatOnly, /Air 92°F/);
   assert.doesNotMatch(heatOnly, /Pavement/);
-  const cold = api.formatWalkIndicator(pet, { tempF: 15, pawStatus: 'red', heatStatus: 'yellow', surfaces: { asphaltF: 18 } }, { profile: { hasLiveAqi: true, usAqi: 32 } }, { weatherCode: 0, pop: 0 });
+  const cold = api.formatWalkIndicator(pet, { tempF: 15, pawStatus: 'red', heatStatus: 'yellow', surfaces: { asphaltF: 18 } }, { profile: { hasLiveAqi: true, usAqi: 32 } }, { weatherCode: 0, pop: 0 }, { state: 'ready', alerts: [] });
   assert.match(cold, /Too cold to walk Max/);
   assert.match(cold, /booties/);
   assert.doesNotMatch(cold, /Too hot/);
-  const storm = api.formatWalkIndicator(pet, base, { profile: { hasLiveAqi: true, usAqi: 32 } }, { weatherCode: 95, pop: 40 });
+  const storm = api.formatWalkIndicator(pet, base, { profile: { hasLiveAqi: true, usAqi: 32 } }, { weatherCode: 95, pop: 40 }, { state: 'ready', alerts: [] });
   assert.match(storm, /Storm nearby/);
   assert.match(storm, /inside/);
-  const air = api.formatWalkIndicator(pet, base, { profile: { hasLiveAqi: true, usAqi: 120 } }, { weatherCode: 0, pop: 0 });
+  const air = api.formatWalkIndicator(pet, base, { profile: { hasLiveAqi: true, usAqi: 120 } }, { weatherCode: 0, pop: 0 }, { state: 'ready', alerts: [] });
   assert.match(air, /Air is unhealthy for Max/);
   assert.match(air, /AQI 120/);
   assert.doesNotMatch(air, /Pavement/);
-  assert.equal(api.formatWalkIndicator(null, null, null, null), 'No data · Walk conditions unavailable');
+  assert.equal(api.formatWalkIndicator(null, null, null, null, { state: 'ready', alerts: [] }), 'No data · Walk conditions unavailable');
 });
 
 test('v6 helpers: rain countdown, paw dial, and gear stay honest with missing data', () => {

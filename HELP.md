@@ -70,7 +70,7 @@ The jump bar has seven tabs:
 
 ## 4. Overview: forecast and walk indicator
 
-The walk indicator uses live values, for example **Good to walk Max · Pavement ~53°F (est.)**. A non-safe state names the cause and what to do, such as **Too hot to walk Max · Pavement ~156°F (est.). Use grass or shade.** Heat, cold, storm, rain, and air quality use their own wording and do not blame pavement when pavement is not the cause. If weather did not load, it says **No data · Walk conditions unavailable**. If air quality did not load, the indicator says air quality is unavailable. It does not invent an AQI.
+The walk indicator uses live values, for example **Good to walk Max · Pavement ~53°F (est.)**. A non-safe state names the cause and what to do, such as **Too hot to walk Max · Pavement ~156°F (est.). Use grass or shade.** Heat, cold, storm, rain, and air quality use their own wording and color, and they do not blame pavement when pavement is not the cause. A thunderstorm or unhealthy air is never shown as a green walk. If weather did not load, it says **No data · Walk conditions unavailable**. If air quality did not load, the indicator says air quality is unavailable. It does not invent an AQI.
 
 A small Charlie may appear beside the indicator. He is hidden when the walk is only a caution and heat is not the reason, so a happy drawing never sits beside a warning. Heat uses the heat drawing only when heat is the cause. The asphalt and lawn comparison has no Charlie.
 
