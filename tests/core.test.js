@@ -442,7 +442,7 @@ test('official alerts override walk wording, including order, expiry, and missin
   );
 
   const hot = { tempF: 97, pawStatus: 'red', heatStatus: 'red', surfaces: { asphaltF: 156 } };
-  const heatAdvisory = { event: 'Heat Advisory', severity: 'Moderate', rank: 2, onset: '2026-12-30T17:00:00Z', expires: '2026-12-30T22:00:00Z' };
+  const heatAdvisory = { event: 'Heat Advisory', severity: 'Moderate', rank: 2, onset: new Date(Date.now() - 3600000).toISOString(), expires: new Date(Date.now() + 3600000).toISOString() };
   const combined = api.getCombinedWalkStatus(pet, hot, { profile: { hasLiveAqi: true, usAqi: 30 } }, { weatherCode: 0, pop: 0 }, { state: 'ready', alerts: [heatAdvisory] });
   assert.equal(combined.level, 'red');
   assert.match(combined.headline, /Too hot to walk Max/);

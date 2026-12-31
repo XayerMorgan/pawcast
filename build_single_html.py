@@ -93,6 +93,7 @@ def optimize_assets() -> dict[str, bytes]:
         "charlie-heat.webp",
         "charlie-rain.webp",
         "charlie-sniff.webp",
+        "charlie-pilot.webp",
     ):
         sprite_path = ROOT / "assets" / "charlie" / sprite
         if sprite_path.exists():
@@ -141,6 +142,7 @@ def build() -> Path:
         "charlie-heat.webp",
         "charlie-rain.webp",
         "charlie-sniff.webp",
+        "charlie-pilot.webp",
     ):
         if sprite in assets:
             html = html.replace(

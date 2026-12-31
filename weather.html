@@ -197,8 +197,8 @@
       <a href="#section-hourly" class="quick-nav-link" data-section="section-hourly">24-Hour</a>
       <a href="#section-radar" class="quick-nav-link" data-section="section-radar">Radar &amp; ATIS</a>
       <a href="#allergy-monitor-panel" class="quick-nav-link" data-section="allergy-monitor-panel">Air &amp; Pollen</a>
-      <a href="#section-pack" class="quick-nav-link" data-section="section-pack">Pack</a>
       <a href="#section-details" class="quick-nav-link" data-section="section-details">Details</a>
+      <a href="#section-walk-details" class="quick-nav-link" data-section="section-walk-details">Dog Walk &amp; Pack</a>
     </nav>
 
     <main id="main-content" class="instrument-deck" tabindex="-1">
@@ -217,6 +217,23 @@
             <span id="nws-alert-meta" class="nws-alert-meta">Details ▾</span>
           </button>
           <div id="nws-alerts-details" class="nws-alerts-details hidden"></div>
+        </div>
+
+        <div class="walk-indicator-row">
+          <div id="quick-verdict-strip" class="quick-verdict-strip walk-indicator status-unknown" role="region" aria-label="Dog walk indicator">
+            <span id="verdict-led" class="verdict-led" aria-hidden="true"></span>
+            <div class="verdict-copy">
+              <span id="verdict-kicker" class="sr-only">Walk indicator</span>
+              <strong id="verdict-headline" class="verdict-headline">Checking walk conditions…</strong>
+              <span id="verdict-pill-pavement" class="verdict-metric-pill">Pavement —</span>
+            </div>
+            <a href="#section-walk-details" class="text-link" id="walk-details-link">Dog walk &amp; pack ↓</a>
+            <span id="verdict-pill-air" class="sr-only">Air —</span>
+            <button type="button" id="verdict-pill-window" class="sr-only">Best Window: —</button>
+            <div id="verdict-pack-strip" class="verdict-pack-strip hidden" role="group" aria-label="Pack walk status comparison"></div>
+          </div>
+          <img id="charlie-overview-sprite" class="charlie-sprite overview-charlie hidden" src="assets/charlie/charlie-happy.webp" alt="" width="72" height="108" hidden />
+          <p id="walk-status-live" class="sr-only" aria-live="polite"></p>
         </div>
 
         <div class="weather-first-row">
@@ -275,68 +292,6 @@
           <p class="forecast-hilo-legend">High / Low</p>
           <div class="weekly-top-grid" id="daily-list"></div>
           <div id="day-detail-drawer" class="day-detail-drawer hidden" aria-live="polite"></div>
-        </div>
-
-        <div class="walk-indicator-row">
-          <div id="quick-verdict-strip" class="quick-verdict-strip walk-indicator status-unknown" role="region" aria-label="Dog walk indicator">
-            <span id="verdict-led" class="verdict-led" aria-hidden="true"></span>
-            <div class="verdict-copy">
-              <span id="verdict-kicker" class="sr-only">Walk indicator</span>
-              <strong id="verdict-headline" class="verdict-headline">Checking walk conditions…</strong>
-              <span id="verdict-pill-pavement" class="verdict-metric-pill">Pavement —</span>
-            </div>
-            <a href="#walk-details" class="text-link" id="walk-details-link">Walk details →</a>
-            <span id="verdict-pill-air" class="sr-only">Air —</span>
-            <button type="button" id="verdict-pill-window" class="sr-only">Best Window: —</button>
-            <div id="verdict-pack-strip" class="verdict-pack-strip hidden" role="group" aria-label="Pack walk status comparison"></div>
-          </div>
-          <img id="charlie-overview-sprite" class="charlie-sprite overview-charlie hidden" src="assets/charlie/charlie-happy.webp" alt="" width="72" height="108" hidden />
-          <p id="walk-status-live" class="sr-only" aria-live="polite"></p>
-        </div>
-
-        <div id="walk-details" class="walk-details-grid">
-          <section class="surface-compare" id="box-paw-safety" aria-label="Asphalt versus lawn estimated temperatures">
-            <div class="gauge-top-bar">
-              <h2 class="gauge-index">Asphalt vs. lawn (estimated)</h2>
-              <span class="status-pill status-unknown" id="paw-status-pill">LOADING</span>
-            </div>
-            <div class="surface-pair">
-              <div class="surface-tile asphalt-tile">
-                <span class="surf-label">Asphalt / Pavement (est.)</span>
-                <strong id="asphalt-temp-val" class="surf-mono-val">—</strong>
-                <span id="atlas-asphalt-status">Waiting</span>
-              </div>
-              <div class="surface-tile lawn-tile">
-                <span class="surf-label">Lawn / Grass (est.)</span>
-                <strong id="grass-temp-val" class="surf-mono-val">—</strong>
-                <span id="atlas-lawn-status">Waiting</span>
-              </div>
-            </div>
-            <p id="paw-status-title" class="sr-only">Checking surface conditions</p>
-            <p id="paw-safety-desc" class="gauge-advisory">7-second test: if the pavement is too hot for your hand, it is too hot for paws.</p>
-            <p id="atlas-compare-copy" class="atlas-compare-copy"></p>
-            <span id="subject-coat-val" class="sr-only">Max</span>
-            <div id="walk-checklist-row" class="walk-checklist-row" aria-label="Recommended walk gear and actions"></div>
-            <button type="button" id="pack-advisory-banner" class="pack-advisory-banner hidden"></button>
-            <details class="pavement-method-note">
-              <summary>How we estimate pavement and veterinary sources</summary>
-              <div class="pavement-method-body">
-                Pavement estimates are guidance, not direct surface measurements. Direct sunlight can heat dark asphalt 40–60°F (22–33°C) above air temperature (<a href="https://www.aaha.org/resources/how-to-protect-dog-paws-from-hot-pavement/" target="_blank" rel="noopener noreferrer">AAHA</a>). Always use the 7-second bare-hand test.
-              </div>
-            </details>
-          </section>
-
-          <section id="walk-duration-box" class="walk-duration-box walk-plan-stage" aria-label="Walk duration safety outlook">
-            <h2 class="walk-dur-label">Walk plan</h2>
-            <div class="walk-dur-rocker" role="radiogroup" aria-label="Planned walk duration">
-              <button type="button" class="walk-dur-btn" role="radio" aria-checked="false" data-mins="15">15 min · checking</button>
-              <button type="button" class="walk-dur-btn active" role="radio" aria-checked="true" data-mins="30">30 min · checking</button>
-              <button type="button" class="walk-dur-btn" role="radio" aria-checked="false" data-mins="60">60 min · checking</button>
-            </div>
-            <p id="walk-duration-verdict" class="walk-dur-verdict" aria-live="polite">Checking mid-walk forecast…</p>
-            <p id="walk-plan-best" class="walk-plan-legend">Best time: —</p>
-            <span id="atlas-best-window" class="sr-only">—</span>
-          </section>
         </div>
 
         <details class="more-weather-details" id="box-heat-safety">
@@ -424,26 +379,6 @@
           <button type="button" id="hourly-scroll-right" class="strip-scroll-btn right" aria-label="Scroll hourly forecast later" title="Scroll later">›</button>
         </div>
       </section>
-
-      <section id="section-pack" class="panel pack-deck-panel span-full" aria-labelledby="pack-deck-title">
-        <div class="panel-header">
-          <div>
-            <span class="panel-code">PACK PROFILE AND WALK GEAR</span>
-            <h2 id="pack-deck-title" class="panel-title">Pack profiles and walk gear</h2>
-          </div>
-          <button type="button" id="pack-deck-edit-btn" class="hw-pill-switch">Edit dog profiles</button>
-        </div>
-        <div class="charlie-host-bar compact" id="charlie-pack-bar">
-          <img id="charlie-pack-sprite" class="charlie-sprite" src="assets/charlie/charlie-happy.webp" alt="" width="72" height="108" />
-          <div class="charlie-speech">
-            <p class="panel-code">GEAR CHECK</p>
-            <p id="charlie-pack-speech" class="charlie-speech-text">Each dog's coat, snout, age, and allergy traits change the walk advice.</p>
-          </div>
-        </div>
-        <div id="pack-profile-cards" class="pack-profile-cards" role="list"></div>
-        <div id="pack-gear-deck" class="pack-gear-deck" aria-live="polite"></div>
-      </section>
-
 
       <section id="allergy-monitor-panel" class="panel allergy-panel span-full">
         <div class="panel-header">
@@ -813,10 +748,13 @@
 
       <!-- ROW 6: AVIATION METEOROLOGY — LOCAL D-ATIS, METAR & LIVEATC -->
       <section id="section-atis" class="panel atis-panel span-full" aria-label="Local aviation ATIS and METAR weather">
-        <div class="panel-header-row">
-          <div>
-            <span class="panel-code">AVIATION METEOROLOGY · D-ATIS &amp; METAR</span>
-            <h2 class="panel-heading">Local Airport ATIS &amp; Flight Weather</h2>
+        <div class="panel-header-row atis-header-with-pilot">
+          <div class="atis-title-with-pilot">
+            <img id="charlie-atis-sprite" class="charlie-sprite atis-pilot-sprite" src="assets/charlie/charlie-pilot.webp" alt="Professor Charlie flying a vintage biplane" width="136" height="96" />
+            <div>
+              <span class="panel-code">AVIATION METEOROLOGY · D-ATIS &amp; METAR</span>
+              <h2 class="panel-heading">Local Airport ATIS &amp; Flight Weather</h2>
+            </div>
           </div>
           <div class="atis-badges-row">
             <span id="atis-fltcat-pill" class="atis-fltcat-pill fltcat-vfr" title="FAA Flight Category (VFR, MVFR, IFR, LIFR)">VFR</span>
@@ -938,6 +876,79 @@
             <span id="metric-baro-sub" class="sensor-sub">Loading…</span>
           </div>
         </div>
+      </section>
+
+      <!-- BOTTOM SECTION: DOG WALK SURFACE SAFETY, WALK PLAN & PACK PROFILES -->
+      <section id="section-walk-details" class="panel paw-walk-panel span-full" aria-label="Dog walk surface safety and walk plan">
+        <div class="panel-header">
+          <div>
+            <span class="panel-code">DOG WALK &amp; PAVEMENT SAFETY</span>
+            <h2 class="panel-title">Pavement Heat, Lawn Check &amp; Walk Plan</h2>
+          </div>
+        </div>
+        <div id="walk-details" class="walk-details-grid">
+          <section class="surface-compare" id="box-paw-safety" aria-label="Asphalt versus lawn estimated temperatures">
+            <div class="gauge-top-bar">
+              <h2 class="gauge-index">Asphalt vs. lawn (estimated)</h2>
+              <span class="status-pill status-unknown" id="paw-status-pill">LOADING</span>
+            </div>
+            <div class="surface-pair">
+              <div class="surface-tile asphalt-tile">
+                <span class="surf-label">Asphalt / Pavement (est.)</span>
+                <strong id="asphalt-temp-val" class="surf-mono-val">—</strong>
+                <span id="atlas-asphalt-status">Waiting</span>
+              </div>
+              <div class="surface-tile lawn-tile">
+                <span class="surf-label">Lawn / Grass (est.)</span>
+                <strong id="grass-temp-val" class="surf-mono-val">—</strong>
+                <span id="atlas-lawn-status">Waiting</span>
+              </div>
+            </div>
+            <p id="paw-status-title" class="sr-only">Checking surface conditions</p>
+            <p id="paw-safety-desc" class="gauge-advisory">7-second test: if the pavement is too hot for your hand, it is too hot for paws.</p>
+            <p id="atlas-compare-copy" class="atlas-compare-copy"></p>
+            <span id="subject-coat-val" class="sr-only">Max</span>
+            <div id="walk-checklist-row" class="walk-checklist-row" aria-label="Recommended walk gear and actions"></div>
+            <button type="button" id="pack-advisory-banner" class="pack-advisory-banner hidden"></button>
+            <details class="pavement-method-note">
+              <summary>How we estimate pavement and veterinary sources</summary>
+              <div class="pavement-method-body">
+                Pavement estimates are guidance, not direct surface measurements. Direct sunlight can heat dark asphalt 40–60°F (22–33°C) above air temperature (<a href="https://www.aaha.org/resources/how-to-protect-dog-paws-from-hot-pavement/" target="_blank" rel="noopener noreferrer">AAHA</a>). Always use the 7-second bare-hand test.
+              </div>
+            </details>
+          </section>
+
+          <section id="walk-duration-box" class="walk-duration-box walk-plan-stage" aria-label="Walk duration safety outlook">
+            <h2 class="walk-dur-label">Walk plan</h2>
+            <div class="walk-dur-rocker" role="radiogroup" aria-label="Planned walk duration">
+              <button type="button" class="walk-dur-btn" role="radio" aria-checked="false" data-mins="15">15 min · checking</button>
+              <button type="button" class="walk-dur-btn active" role="radio" aria-checked="true" data-mins="30">30 min · checking</button>
+              <button type="button" class="walk-dur-btn" role="radio" aria-checked="false" data-mins="60">60 min · checking</button>
+            </div>
+            <p id="walk-duration-verdict" class="walk-dur-verdict" aria-live="polite">Checking mid-walk forecast…</p>
+            <p id="walk-plan-best" class="walk-plan-legend">Best time: —</p>
+            <span id="atlas-best-window" class="sr-only">—</span>
+          </section>
+        </div>
+      </section>
+
+      <section id="section-pack" class="panel pack-deck-panel span-full" aria-labelledby="pack-deck-title">
+        <div class="panel-header">
+          <div>
+            <span class="panel-code">PACK PROFILE AND WALK GEAR</span>
+            <h2 id="pack-deck-title" class="panel-title">Pack profiles and walk gear</h2>
+          </div>
+          <button type="button" id="pack-deck-edit-btn" class="hw-pill-switch">Edit dog profiles</button>
+        </div>
+        <div class="charlie-host-bar compact" id="charlie-pack-bar">
+          <img id="charlie-pack-sprite" class="charlie-sprite" src="assets/charlie/charlie-happy.webp" alt="" width="72" height="108" />
+          <div class="charlie-speech">
+            <p class="panel-code">GEAR CHECK</p>
+            <p id="charlie-pack-speech" class="charlie-speech-text">Each dog's coat, snout, age, and allergy traits change the walk advice.</p>
+          </div>
+        </div>
+        <div id="pack-profile-cards" class="pack-profile-cards" role="list"></div>
+        <div id="pack-gear-deck" class="pack-gear-deck" aria-live="polite"></div>
       </section>
 
 
